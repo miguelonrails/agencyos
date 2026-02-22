@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TrafficMaster OS | Sistema de Gestão de Tráfego</title>
+    
+    <!-- Tailwind CSS (Via CDN para rapidez e estilo moderno) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- FontAwesome para Ícones -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts: Inter para UI limpa -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Configurações de Estilo Personalizado (Tailwind Config + Custom CSS) -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: '#6366f1', // Indigo
+                        secondary: '#ec4899', // Pink
+                        dark: '#0f172a',
+                        darker: '#020617',
+                        surface: '#1e293b',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #020617;
+            color: #e2e8f0;
+        }
+        
+        /* Efeito Glassmorphism */
+        .glass {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* Scrollbar personalizada */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569; 
+        }
+
+        /* Animações */
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .nav-item.active {
+            background: linear-gradient(90deg, rgba(99, 102, 241, 0.2) 0%, rgba(0,0,0,0) 100%);
+            border-left: 3px solid #6366f1;
+            color: #fff;
+        }
+
+        /* Toast Notification */
+        #toast-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 50;
+        }
+        .toast {
+            transform: translateX(100%);
+            transition: transform 0.3s ease-out;
+        }
+        .toast.show {
+            transform: translateX(0);
+        }
+    </style>
+</head>
+<body class="h-screen flex overflow-hidden selection:bg-primary selection:text-white">
+
+    <!-- SIDEBAR -->
+    <aside class="w-64 bg-darker border-r border-slate-800 flex flex-col z-20">
+        <div class="p-6 flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-primary to-secondary flex items-center justify-center shadow-lg shadow-primary/20">
+                <i class="fa-solid fa-bolt text-white text-sm"></i>
+            </div>
+            <h1 class="text-xl font-bold tracking-tight text-white">Traffic<span class="text-primary">OS</span></h1>
+        </div>
+
+        <nav class="flex-1 px-4 space-y-2 mt-4">
+            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 mb-2">Gestão</p>
+            <button onclick="router('dashboard')" id="nav-dashboard" class="nav-item w-full flex items-center gap-3 px-4 py-3 text-slate-400 hover:text-white hover:bg-slate-800/50 rounded-lg transition-all text-sm font-medium">
+                <i class="fa-solid fa-chart-pie w-5"></i> Dashboard
+            </button>
+            <button onclick="router('clients')" id="nav-clients" class="nav-item w-full flex items-center gap-3 px-4 py-3 text-slate-400 hover:text-white hover:bg-slate-800/50 rounded-lg transition-all text-sm font-medium">
+                <i class="fa-solid fa-users w-5"></i> Clientes (CRM)
+            </button>
+            <button onclick="router('tasks')" id="nav-tasks" class="nav-item w-full flex items-center gap-3 px-4 py-3 text-slate-400 hover:text-white hover:bg-slate-800/50 rounded-lg transition-all text-sm font-medium">
+                <i class="fa-solid fa-list-check w-5"></i> Tarefas
+            </button>
+            <button onclick="router('optimization')" id="nav-optimization" class="nav-item w-full flex items-center gap-3 px-4 py-3 text-slate-400 hover:text-white hover:bg-slate-800/50 rounded-lg transition-all text-sm font-medium">
+                <i class="fa-solid fa-sliders w-5"></i> Otimização
+            </button>
+
+            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 mb-2 mt-6">Crescimento</p>
+            <button onclick="router('prospecting')" id="nav-prospecting" class="nav-item w-full flex items-center gap-3 px-4 py-3 text-slate-400 hover:text-white hover:bg-slate-800/50 rounded-lg transition-all text-sm font-medium">
+                <i class="fa-solid fa-robot w-5"></i> IA Prospecting
+            </button>
+            <button onclick="router('scripts')" id="nav-scripts" class="nav-item w-full flex items-center gap-3 px-4 py-3 text-slate-400 hover:text-white hover:bg-slate-800/50 rounded-lg transition-all text-sm font-medium">
+                <i class="fa-solid fa-comment-dots w-5"></i> Scripts & Templates
+            </button>
+            <button onclick="router('playbooks')" id="nav-playbooks" class="nav-item w-full flex items-center gap-3 px-4 py-3 text-slate-400 hover:text-white hover:bg-slate-800/50 rounded-lg transition-all text-sm font-medium">
+                <i class="fa-solid fa-book-atlas w-5"></i> Playbooks da Agência
+            </button>
+
+            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 mb-2 mt-6">Recursos</p>
+            <button onclick="router('knowledge')" id="nav-knowledge" class="nav-item w-full flex items-center gap-3 px-4 py-3 text-slate-400 hover:text-white hover:bg-slate-800/50 rounded-lg transition-all text-sm font-medium">
+                <i class="fa-solid fa-book-open w-5"></i> Glossário & Dicas
+            </button>
+        </nav>
+
+        <div class="p-4 border-t border-slate-800">
+            <div class="flex items-center gap-3">
+                <img src="https://ui-avatars.com/api/?name=Gestor+Pro&background=random" class="w-9 h-9 rounded-full border border-slate-600">
+                <div>
+                    <p class="text-sm font-medium text-white">TrafficOS</p>
+                    <p class="text-xs text-slate-500">Agency Edition <span id="system-version"></span></p>
+                    <p class="text-[10px] text-slate-600 mt-1 italic">"Build. Optimize. Scale."</p>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 flex flex-col relative overflow-hidden">
+        <!-- Header -->
+        <header class="h-16 glass border-b border-slate-800 flex items-center justify-between px-8 z-10">
+            <h2 id="page-title" class="text-lg font-semibold text-white">Dashboard</h2>
+            <div class="flex items-center gap-4">
+                <button class="w-9 h-9 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center transition-colors">
+                    <i class="fa-regular fa-bell"></i>
+                </button>
+                <!-- NEW: User Selector -->
+                <div class="relative" id="user-selector-container">
+                    <!-- This will be rendered by JS -->
+                </div>
+                <button onclick="resetData()" class="text-xs text-red-400 hover:text-red-300 underline" title="Apagar todos os dados da agência">Resetar Dados</button>
+            </div>
+        </header>
+
+        <!-- Content Area -->
+        <div id="app-content" class="flex-1 overflow-y-auto p-8 relative">
+            <!-- Dynamic Content Injected Here -->
+        </div>
+
+        <!-- Toast Container -->
+        <div id="toast-container"></div>
+    </main>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // --- CONSTANTS ---
+        const SYSTEM_VERSION = "v2.0";
+        document.getElementById('system-version').innerText = SYSTEM_VERSION;
+
+        // --- STATE MANAGEMENT (AGENCY MOCK DATABASE) ---
+
+        // NEW: User and current user management
+        const defaultUsers = [
+            { id: 1, name: "Miguel", role: "Founder", avatar: "👨‍💻" },
+            { id: 2, name: "João", role: "Gestor", avatar: "🚀" },
+            { id: 3, name: "Ana", role: "Gestora", avatar: "💡" }
+        ];
+
+        const defaultData = {
+            // NEW: Users are now part of the data
+            users: defaultUsers,
+            clients: [
+                // NEW: Added responsavelId, healthStatus, lastContact, timeline, notes
+                { id: 1, name: "Pizzaria do João", niche: "Delivery", status: "Ativo", budget: 1500, roas: 4.5, nextMeeting: "2026-02-28", responsavelId: 2, healthStatus: "green", lastContact: "2026-02-20T10:00:00Z", timeline: [{date: "2026-02-15T09:00:00Z", userId: 1, action: "Cliente criado."}], notes: [{userId: 1, text: "Cliente parece promissor, focar em campanhas de bairro.", date: "2026-02-15T09:05:00Z"}], onboarding: [] },
+                { id: 2, name: "Dra. Ana Estética", niche: "Saúde/Beleza", status: "Onboarding", budget: 3000, roas: 0, nextMeeting: "2026-03-05", responsavelId: 3, healthStatus: "yellow", lastContact: "2026-02-18T14:30:00Z", timeline: [], notes: [], onboarding: [{text: "Acesso BM recebido", done: true}, {text: "Pixel instalado", done: false}, {text: "Site revisado", done: false}, {text: "Criativos recebidos", done: false}, {text: "Campanha criada", done: false}] },
+                { id: 3, name: "Imobiliária Teto", niche: "Imóveis", status: "Negociação", budget: 5000, roas: 0, nextMeeting: "2026-03-10", responsavelId: 1, healthStatus: "green", lastContact: "2026-02-22T11:00:00Z", timeline: [], notes: [], onboarding: [] },
+                { id: 4, name: "Loja VesteBem", niche: "E-commerce", status: "Ativo", budget: 2500, roas: 2.1, nextMeeting: "2026-03-01", responsavelId: 2, healthStatus: "red", lastContact: "2026-02-10T18:00:00Z", timeline: [], notes: [], onboarding: [] }
+            ],
+            tasks: [
+                { id: 1, title: "Revisar criativos da Black Friday", assignedTo: 2, relatedClientId: 4, status: "A Fazer", dueDate: "2026-03-01" },
+                { id: 2, title: "Configurar Pixel de conversão", assignedTo: 3, relatedClientId: 2, status: "Em Progresso", dueDate: "2026-02-28" },
+                { id: 3, title: "Enviar relatório mensal", assignedTo: 2, relatedClientId: 1, status: "Concluído", dueDate: "2026-02-25" }
+            ],
+            playbooks: [
+                { id: 1, title: "Estrutura de Campanha Padrão (CBO)", category: "Técnico", content: "1. Crie uma campanha com objetivo de Vendas.\n2. Ative o CBO (Orçamento Advantage+).\n3. Crie 3 conjuntos de anúncios (Aberto, Interesses, Lookalike).\n4. Use 3 criativos diferentes em cada conjunto (1 Vídeo, 1 Imagem, 1 Carrossel)." },
+                { id: 2, title: "Processo de Onboarding", category: "Operacional", content: "1. Enviar formulário de briefing.\n2. Solicitar acesso à BM e Página.\n3. Verificar instalação do Pixel.\n4. Agendar reunião de Kick-off." }
+            ],
+            scripts: [
+                { title: "Prospecção Fria (Instagram)", content: "Olá [NOME], vi seu perfil e notei que seus anúncios poderiam render mais. Sou especialista em [NICHO] e ajudei um concorrente a crescer 30%. Topa uma call de 10min?" },
+                { title: "Cobrança de Criativos", content: "Fala [CLIENTE]! Para subirmos a campanha na data X, preciso daquelas fotos/vídeos até amanhã. Consegue me enviar?" },
+                { title: "Relatório Semanal", content: "Bom dia! Segue resumo da semana:\n- Investido: R$ [VALOR]\n- Retorno: R$ [VALOR]\n- Leads: [QTD]\nEstamos no caminho certo! Alguma dúvida?" }
+            ],
+            glossary: [
+                { term: "CPA", def: "Custo por Aquisição. Quanto você paga para conseguir um cliente ou lead." },
+                { term: "ROAS", def: "Return on Ad Spend. Retorno sobre o investimento em anúncios. (Receita / Custo)." },
+                { term: "Pixel", def: "Código instalado no site para rastrear as ações dos usuários." },
+                { term: "Lookalike (LAL)", def: "Público Semelhante. O Facebook busca pessoas parecidas com sua lista de clientes." }
+            ]
+        };
+
+        // Load data or init
+        let appData = JSON.parse(localStorage.getItem('trafficOS_data')) || JSON.parse(JSON.stringify(defaultData)); // Deep copy
+        let currentUser = JSON.parse(localStorage.getItem('trafficOS_currentUser')) || appData.users[0];
+        let clientFilter = 'all'; // 'all', 'active', 'all_leads', or 'mine'
+
+        function saveData() {
+            localStorage.setItem('trafficOS_data', JSON.stringify(appData));
+            // Visual feedback handled by showToast where needed
+        }
+
+        function saveCurrentUser() {
+            localStorage.setItem('trafficOS_currentUser', JSON.stringify(currentUser));
+        }
+
+        function resetData() {
+            if(confirm("Tem certeza? Isso apagará TODOS os dados da agência e resetará para o padrão.")) {
+                localStorage.removeItem('trafficOS_data');
+                localStorage.removeItem('trafficOS_currentUser');
+                location.reload();
+            }
+        }
+
+        // --- ROUTER ---
+        function router(route, id = null) { // NEW: Added id parameter
+            // Update Sidebar UI
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            document.getElementById(`nav-${route}`).classList.add('active');
+
+            const content = document.getElementById('app-content');
+            const title = document.getElementById('page-title');
+            
+            content.innerHTML = ''; // Clear content
+            content.classList.remove('fade-in');
+            void content.offsetWidth; // Trigger reflow for animation
+            content.classList.add('fade-in');
+
+            switch(route) {
+                case 'dashboard':
+                    title.innerText = 'Visão Geral da Agência'; // Updated title
+                    renderDashboard(content);
+                    break;
+                case 'clients':
+                    // NEW: Handle detail view
+                    if (id) {
+                        const client = appData.clients.find(c => c.id === id);
+                        title.innerText = client ? client.name : 'Cliente não encontrado';
+                        renderClientDetail(content, id);
+                    } else {
+                        title.innerText = 'Clientes & Leads'; // Updated title
+                        renderClients(content);
+                    }
+                    break;
+                case 'tasks':
+                    title.innerText = 'Gestão de Tarefas';
+                    renderTasks(content);
+                    break;
+                case 'playbooks':
+                    title.innerText = 'Playbooks da Agência';
+                    renderPlaybooks(content);
+                    break;
+                case 'prospecting':
+                    title.innerText = 'IA Prospecting & Análise';
+                    renderProspecting(content);
+                    break;
+                case 'scripts':
+                    title.innerText = 'Scripts & Templates';
+                    renderScripts(content);
+                    break;
+                case 'optimization':
+                    title.innerText = 'Otimização de Campanhas';
+                    renderOptimization(content);
+                    break;
+                case 'knowledge':
+                    title.innerText = 'Base de Conhecimento';
+                    renderKnowledge(content);
+                    break;
+            }
+        }
+
+        // --- RENDER FUNCTIONS ---
+
+        function renderDashboard(container) {
+            const totalBudget = appData.clients.filter(c => c.status === 'Ativo').reduce((acc, curr) => acc + curr.budget, 0);
+            const activeClients = appData.clients.filter(c => c.status === 'Ativo').length;
+            // NEW METRICS
+            const atRiskClients = appData.clients.filter(c => c.healthStatus === 'red' && c.status === 'Ativo').length;
+            const leadsInProgress = appData.clients.filter(c => c.status === 'Negociação' || c.status === 'Onboarding').length;
+            const myPendingTasks = appData.tasks.filter(t => t.assignedTo === currentUser.id && t.status !== 'Concluído').length;
+
+            container.innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <!-- Card 1 -->
+                    <div class="glass p-6 rounded-xl border-l-4 border-primary relative overflow-hidden group">
+                        <div class="absolute right-0 top-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+                            <i class="fa-solid fa-wallet text-6xl text-primary"></i>
+                        </div>
+                        <p class="text-slate-400 text-sm font-medium">Verba Ativa (Mensal)</p>
+                        <h3 class="text-3xl font-bold text-white mt-2">R$ ${totalBudget.toLocaleString('pt-BR')}</h3>
+                        <p class="text-emerald-400 text-xs mt-2 flex items-center gap-1"><i class="fa-solid fa-arrow-trend-up"></i> +12% vs mês passado</p>
+                    </div>
+                    
+                    <!-- Card 2 -->
+                    <div class="glass p-6 rounded-xl border-l-4 border-emerald-500 relative overflow-hidden group">
+                        <div class="absolute right-0 top-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+                            <i class="fa-solid fa-users text-6xl text-emerald-500"></i>
+                        </div>
+                        <p class="text-slate-400 text-sm font-medium">Clientes Ativos</p>
+                        <h3 class="text-3xl font-bold text-white mt-2">${activeClients}</h3>
+                        <p class="text-slate-500 text-xs mt-2">Total na base: ${appData.clients.length}</p>
+                    </div>
+
+                    <!-- NEW Card 3: Leads -->
+                    <div class="glass p-6 rounded-xl border-l-4 border-yellow-500 relative overflow-hidden group">
+                        <div class="absolute right-0 top-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+                            <i class="fa-solid fa-filter-circle-dollar text-6xl text-yellow-500"></i>
+                        </div>
+                        <p class="text-slate-400 text-sm font-medium">Leads em Andamento</p>
+                        <h3 class="text-3xl font-bold text-white mt-2">${leadsInProgress}</h3>
+                        <p class="text-slate-500 text-xs mt-2">No pipeline de vendas</p>
+                    </div>
+
+                    <!-- NEW Card 4: At Risk -->
+                    <div class="glass p-6 rounded-xl border-l-4 border-red-500 relative overflow-hidden group">
+                        <div class="absolute right-0 top-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+                            <i class="fa-solid fa-triangle-exclamation text-6xl text-red-500"></i>
+                        </div>
+                        <p class="text-slate-400 text-sm font-medium">Clientes em Risco</p>
+                        <h3 class="text-3xl font-bold text-white mt-2">${atRiskClients}</h3>
+                        <p class="text-slate-500 text-xs mt-2">Precisam de atenção imediata</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="glass p-6 rounded-xl">
+                        <h4 class="text-lg font-semibold mb-4 border-b border-slate-700 pb-2">Clientes e Status</h4>
+                        <div class="space-y-4">
+                            ${appData.clients.map(c => `
+                                <div onclick="router('clients', ${c.id})" class="flex items-center justify-between p-3 bg-slate-800/50 rounded-lg hover:bg-slate-800 transition-colors cursor-pointer">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-10 h-10 rounded-full bg-slate-700 flex items-center justify-center text-white font-bold" title="${c.name}">
+                                            ${c.name.charAt(0)}
+                                        </div>
+                                        <div>
+                                            <p class="font-medium text-white">${c.name}</p>
+                                            <p class="text-xs text-slate-400">${c.niche}</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-3">
+                                        ${getHealthStatusIcon(c.healthStatus)}
+                                        <span class="px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(c.status)}">
+                                            ${c.status}
+                                        </span>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <div class="glass p-6 rounded-xl">
+                        <h4 class="text-lg font-semibold mb-4 border-b border-slate-700 pb-2">Tarefas Rápidas</h4>
+                        <div class="mb-4">
+                            <p class="text-sm text-slate-400">Você tem <strong class="text-white">${myPendingTasks}</strong> tarefas pendentes.</p>
+                        </div>
+                        <div class="space-y-2">
+                            ${appData.tasks.filter(t => t.assignedTo === currentUser.id && t.status !== 'Concluído').slice(0, 5).map(t => {
+                                const client = appData.clients.find(c => c.id === t.relatedClientId);
+                                return `
+                                <div class="flex items-center gap-3 p-2 bg-slate-800/30 rounded border border-slate-700/50">
+                                    <div onclick="updateTaskStatus(${t.id}, 'Concluído')" class="w-5 h-5 rounded-full border-2 border-slate-500 cursor-pointer hover:border-primary hover:bg-primary/20 transition-all"></div>
+                                    <div class="flex-1">
+                                        <p class="text-sm text-white">${t.title}</p>
+                                        <p class="text-[10px] text-slate-500">${client ? client.name : 'Geral'} • ${formatDate(t.dueDate)}</p>
+                                    </div>
+                                </div>
+                                `;
+                            }).join('')}
+                            ${myPendingTasks === 0 ? '<p class="text-slate-500 text-sm italic">Tudo limpo por aqui!</p>' : ''}
+                        </div>
+                        <button onclick="router('tasks')" class="w-full mt-4 text-xs text-primary hover:text-white transition-colors">Ver todas as tarefas</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderClients(container) {
+            const filteredClients = appData.clients.filter(c => {
+                const isLead = c.status === 'Negociação' || c.status === 'Onboarding';
+                if (clientFilter === 'mine') {
+                    return isLead && c.responsavelId === currentUser.id;
+                }
+                if (clientFilter === 'all_leads') {
+                    return isLead;
+                }
+                if (clientFilter === 'active') {
+                    return c.status === 'Ativo';
+                }
+                // 'all' clients
+                return true;
+            });
+
+            container.innerHTML = `
+                <div class="flex justify-between items-center mb-6">
+                    <!-- NEW: Filter buttons -->
+                    <div class="flex items-center gap-2 p-1 bg-slate-800 rounded-lg">
+                        <button onclick="setClientFilter('all', this)" class="client-filter-btn px-3 py-1 text-sm rounded-md ${clientFilter === 'all' ? 'bg-primary text-white' : 'text-slate-400'}">Todos</button>
+                        <button onclick="setClientFilter('active', this)" class="client-filter-btn px-3 py-1 text-sm rounded-md ${clientFilter === 'active' ? 'bg-primary text-white' : 'text-slate-400'}">Clientes Ativos</button>
+                        <button onclick="setClientFilter('all_leads', this)" class="client-filter-btn px-3 py-1 text-sm rounded-md ${clientFilter === 'all_leads' ? 'bg-primary text-white' : 'text-slate-400'}">Todos Leads</button>
+                        <button onclick="setClientFilter('mine', this)" class="client-filter-btn px-3 py-1 text-sm rounded-md ${clientFilter === 'mine' ? 'bg-primary text-white' : 'text-slate-400'}">Meus Leads</button>
+                    </div>
+                    <button onclick="addClientPrompt()" class="bg-primary hover:bg-indigo-600 text-white px-4 py-2 rounded-lg transition-colors flex items-center gap-2">
+                        <i class="fa-solid fa-plus"></i> Novo Cliente/Lead
+                    </button>
+                </div>
+
+                <div class="overflow-x-auto rounded-xl border border-slate-800">
+                    <table class="w-full text-left text-sm text-slate-400">
+                        <thead class="bg-slate-900 text-slate-200 uppercase font-medium text-xs">
+                            <tr>
+                                <th class="px-6 py-4">Cliente</th>
+                                <th class="px-6 py-4">Responsável</th>
+                                <th class="px-6 py-4">Status</th>
+                                <th class="px-6 py-4">Saúde</th>
+                                <th class="px-6 py-4">Última Atividade</th>
+                                <th class="px-6 py-4">Budget (R$)</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-800 bg-slate-900/50">
+                            ${filteredClients.map(c => {
+                                const responsavel = getUserById(c.responsavelId);
+                                // Calculate last activity based on timeline or creation
+                                const lastActivityDate = c.timeline.length > 0 ? c.timeline[0].date : c.lastContact;
+                                
+                                const daysSinceContact = Math.floor((new Date() - new Date(lastActivityDate)) / (1000 * 60 * 60 * 24));
+                                const needsAttention = daysSinceContact > 7;
+
+                                return `
+                                <tr onclick="router('clients', ${c.id})" class="hover:bg-slate-800/50 transition-colors cursor-pointer">
+                                    <td class="px-6 py-4 font-medium text-white">
+                                        ${c.name}
+                                        ${needsAttention ? `<span class="ml-2 text-yellow-400" title="Sem atividade há ${daysSinceContact} dias">⚠️</span>` : ''}
+                                    </td>
+                                    <td class="px-6 py-4">
+                                        <div class="flex items-center gap-2" title="${responsavel?.name || 'N/A'}">
+                                            <span class="w-7 h-7 rounded-full bg-slate-700 flex items-center justify-center text-sm">${responsavel?.avatar || '?'}</span>
+                                            <span class="text-slate-300">${responsavel?.name.split(' ')[0] || 'N/A'}</span>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4">
+                                        <span class="px-2 py-1 rounded text-xs font-semibold ${getStatusColor(c.status)}">${c.status}</span>
+                                    </td>
+                                    <td class="px-6 py-4 text-center" title="${c.healthStatus}">
+                                        <span class="px-2 py-1 rounded text-lg font-semibold ${getHealthStatusColor(c.healthStatus)}">${getHealthStatusIcon(c.healthStatus)}</span>
+                                    </td>
+                                    <td class="px-6 py-4 text-slate-300">${timeSince(lastActivityDate)} atrás</td>
+                                    <td class="px-6 py-4">${c.budget.toLocaleString('pt-BR')}</td>
+                                </tr>
+                            `}).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        // NEW: Renders the detailed view for a single client
+        function renderClientDetail(container, clientId) {
+            const client = appData.clients.find(c => c.id === clientId);
+            if (!client) {
+                container.innerHTML = `<p>Cliente não encontrado.</p><button onclick="router('clients')" class="text-primary underline">Voltar</button>`;
+                return;
+            }
+
+            const responsavel = getUserById(client.responsavelId);
+
+            container.innerHTML = `
+                <!-- Back Button -->
+                <button onclick="router('clients')" class="mb-6 text-sm text-slate-400 hover:text-white flex items-center gap-2">
+                    <i class="fa-solid fa-arrow-left"></i> Voltar para a lista
+                </button>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <!-- Left Column: Main Info & Actions -->
+                    <div class="lg:col-span-1 space-y-6">
+                        <!-- Client Card -->
+                        <div class="glass p-6 rounded-xl">
+                            <div class="flex justify-between items-start">
+                                <h3 class="text-2xl font-bold text-white">${client.name}</h3>
+                                <span class="px-3 py-1 rounded-full text-xs font-medium ${getHealthStatusColor(client.healthStatus)}">${client.healthStatus}</span>
+                            </div>
+                            <p class="text-slate-400">${client.niche}</p>
+                            <div class="mt-4 pt-4 border-t border-slate-700 space-y-2 text-sm">
+                                <p><strong>Responsável:</strong> ${responsavel.name} ${responsavel.avatar}</p>
+                                <p><strong>Status:</strong> <span class="font-semibold ${getStatusColor(client.status).split(' ')[1]}">${client.status}</span></p>
+                                <p><strong>Budget:</strong> R$ ${client.budget.toLocaleString('pt-BR')}</p>
+                                <p><strong>Próx. Reunião:</strong> ${client.nextMeeting ? formatDate(client.nextMeeting) : 'Não marcada'}</p>
+                            </div>
+                        </div>
+                        
+                        <!-- NEW: Onboarding Checklist -->
+                        <div class="glass p-6 rounded-xl">
+                            <h4 class="font-semibold text-white mb-4 flex items-center gap-2"><i class="fa-solid fa-list-check text-primary"></i> Onboarding</h4>
+                            <div class="space-y-2">
+                                ${client.onboarding && client.onboarding.length > 0 ? client.onboarding.map((item, idx) => `
+                                    <label class="flex items-center gap-3 p-2 hover:bg-slate-800/50 rounded cursor-pointer transition-colors">
+                                        <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleChecklist(${client.id}, ${idx})" class="accent-primary w-4 h-4 rounded">
+                                        <span class="text-sm ${item.done ? 'text-slate-500 line-through' : 'text-slate-300'}">${item.text}</span>
+                                    </label>
+                                `).join('') : `
+                                    <p class="text-xs text-slate-500">Nenhum item de onboarding.</p>
+                                    <button onclick="addDefaultOnboarding(${client.id})" class="text-xs text-primary underline mt-2">Adicionar Padrão</button>
+                                `}
+                            </div>
+                            <div class="mt-4 h-1 w-full bg-slate-800 rounded-full overflow-hidden"><div class="h-full bg-primary transition-all duration-500" style="width: ${calculateProgress(client.onboarding)}%"></div></div>
+                        </div>
+
+                        <!-- Actions Card -->
+                        <div class="glass p-6 rounded-xl">
+                            <h4 class="font-semibold text-white mb-4">Ações Rápidas</h4>
+                            <div class="space-y-3">
+                                <button onclick="registerContact(${client.id})" class="w-full text-left bg-slate-800 hover:bg-primary p-3 rounded-lg transition-colors">Registrar Contato</button>
+                                <button onclick="editClient(${client.id})" class="w-full text-left bg-slate-800 hover:bg-primary p-3 rounded-lg transition-colors">Editar Informações</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Column: Notes & Timeline -->
+                    <div class="lg:col-span-2 space-y-6">
+                        <!-- Internal Notes -->
+                        <div class="glass p-6 rounded-xl">
+                            <h4 class="font-semibold text-white mb-4">Notas Internas (somente equipe)</h4>
+                            <div class="space-y-4 max-h-64 overflow-y-auto pr-2 mb-4">
+                                ${client.notes.length > 0 ? client.notes.map(note => {
+                                    const author = getUserById(note.userId);
+                                    return `
+                                    <div class="flex items-start gap-3">
+                                        <span class="w-8 h-8 mt-1 rounded-full bg-slate-700 flex-shrink-0 flex items-center justify-center text-sm">${author.avatar}</span>
+                                        <div>
+                                            <p class="text-sm font-medium text-white">${author.name} <span class="text-xs text-slate-500 ml-2">${timeSince(note.date)} atrás</span></p>
+                                            <p class="text-sm text-slate-300 whitespace-pre-wrap">${note.text}</p>
+                                        </div>
+                                    </div>
+                                    `
+                                }).join('') : '<p class="text-sm text-slate-500">Nenhuma nota ainda.</p>'}
+                            </div>
+                            <div class="flex gap-2 border-t border-slate-700 pt-4">
+                                <input type="text" id="new-note-text" placeholder="Adicionar uma nota..." class="flex-1 bg-slate-900 border border-slate-700 text-white px-3 py-2 rounded-lg focus:outline-none focus:border-primary">
+                                <button onclick="addNote(${client.id})" class="bg-primary hover:bg-indigo-600 text-white px-4 py-2 rounded-lg font-medium">Salvar</button>
+                            </div>
+                        </div>
+
+                        <!-- Timeline -->
+                        <div class="glass p-6 rounded-xl">
+                            <h4 class="font-semibold text-white mb-4">Histórico do Cliente</h4>
+                            <ul class="space-y-4 max-h-96 overflow-y-auto pr-2">
+                                ${client.timeline.length > 0 ? client.timeline.map(event => {
+                                    const author = getUserById(event.userId);
+                                    return `
+                                    <li class="flex items-start gap-3">
+                                        <div class="w-8 h-8 mt-1 rounded-full bg-slate-700 flex-shrink-0 flex items-center justify-center text-sm" title="${author.name}">${author.avatar}</div>
+                                        <div>
+                                            <p class="text-sm text-slate-300">${event.action}</p>
+                                            <p class="text-xs text-slate-500">${new Date(event.date).toLocaleString('pt-BR')}</p>
+                                        </div>
+                                    </li>
+                                    `
+                                }).join('') : '<p class="text-sm text-slate-500">Nenhum evento no histórico.</p>'}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // NEW: Render Tasks Page
+        function renderTasks(container) {
+            container.innerHTML = `
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-xl font-bold text-white">Quadro de Tarefas</h3>
+                    <button onclick="addTaskPrompt()" class="bg-primary hover:bg-indigo-600 text-white px-4 py-2 rounded-lg transition-colors flex items-center gap-2">
+                        <i class="fa-solid fa-plus"></i> Nova Tarefa
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 h-full overflow-hidden">
+                    <!-- Column: A Fazer -->
+                    <div class="flex flex-col bg-slate-900/30 rounded-xl border border-slate-800 h-full">
+                        <div class="p-4 border-b border-slate-800 bg-slate-900/50 rounded-t-xl flex justify-between items-center">
+                            <span class="font-semibold text-slate-300">A Fazer</span>
+                            <span class="bg-slate-800 text-xs px-2 py-1 rounded-full text-slate-400">${appData.tasks.filter(t => t.status === 'A Fazer').length}</span>
+                        </div>
+                        <div class="p-4 space-y-3 overflow-y-auto flex-1">
+                            ${renderTaskCards('A Fazer')}
+                        </div>
+                    </div>
+
+                    <!-- Column: Em Progresso -->
+                    <div class="flex flex-col bg-slate-900/30 rounded-xl border border-slate-800 h-full">
+                        <div class="p-4 border-b border-slate-800 bg-slate-900/50 rounded-t-xl flex justify-between items-center">
+                            <span class="font-semibold text-blue-400">Em Progresso</span>
+                            <span class="bg-slate-800 text-xs px-2 py-1 rounded-full text-slate-400">${appData.tasks.filter(t => t.status === 'Em Progresso').length}</span>
+                        </div>
+                        <div class="p-4 space-y-3 overflow-y-auto flex-1">
+                            ${renderTaskCards('Em Progresso')}
+                        </div>
+                    </div>
+
+                    <!-- Column: Concluído -->
+                    <div class="flex flex-col bg-slate-900/30 rounded-xl border border-slate-800 h-full">
+                        <div class="p-4 border-b border-slate-800 bg-slate-900/50 rounded-t-xl flex justify-between items-center">
+                            <span class="font-semibold text-emerald-400">Concluído</span>
+                            <span class="bg-slate-800 text-xs px-2 py-1 rounded-full text-slate-400">${appData.tasks.filter(t => t.status === 'Concluído').length}</span>
+                        </div>
+                        <div class="p-4 space-y-3 overflow-y-auto flex-1">
+                            ${renderTaskCards('Concluído')}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderTaskCards(status) {
+            return appData.tasks.filter(t => t.status === status).map(t => {
+                const assignee = getUserById(t.assignedTo);
+                const client = appData.clients.find(c => c.id === t.relatedClientId);
+                return `
+                    <div class="glass p-4 rounded-lg hover:border-slate-600 transition-all group relative">
+                        <div class="flex justify-between items-start mb-2">
+                            <span class="text-xs font-mono text-slate-500 bg-slate-800 px-2 py-1 rounded">${client ? client.name : 'Geral'}</span>
+                            <div class="flex gap-1">
+                                ${status !== 'A Fazer' ? `<button onclick="updateTaskStatus(${t.id}, 'prev')" class="text-slate-500 hover:text-white"><i class="fa-solid fa-arrow-left"></i></button>` : ''}
+                                ${status !== 'Concluído' ? `<button onclick="updateTaskStatus(${t.id}, 'next')" class="text-slate-500 hover:text-white"><i class="fa-solid fa-arrow-right"></i></button>` : ''}
+                            </div>
+                        </div>
+                        <p class="text-sm font-medium text-white mb-3">${t.title}</p>
+                        <div class="flex justify-between items-center pt-2 border-t border-slate-700/50">
+                            <div class="flex items-center gap-2" title="Responsável: ${assignee.name}">
+                                <span class="text-xs">${assignee.avatar}</span>
+                                <span class="text-xs text-slate-400">${assignee.name}</span>
+                            </div>
+                            <span class="text-xs ${new Date(t.dueDate) < new Date() && status !== 'Concluído' ? 'text-red-400 font-bold' : 'text-slate-500'}">
+                                <i class="fa-regular fa-calendar"></i> ${formatDate(t.dueDate)}
+                            </span>
+                        </div>
+                        <button onclick="deleteTask(${t.id})" class="absolute top-2 right-2 opacity-0 group-hover:opacity-100 text-slate-600 hover:text-red-400 transition-opacity"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // NEW: Render Playbooks
+        function renderPlaybooks(container) {
+            container.innerHTML = `
+                <div class="mb-8 text-center">
+                    <h2 class="text-2xl font-bold text-white">Playbooks da Agência</h2>
+                    <p class="text-slate-400">Processos padronizados para manter a qualidade.</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    ${appData.playbooks.map(pb => `
+                        <div class="glass p-6 rounded-xl border-t-4 border-primary hover:bg-slate-800/50 transition-colors">
+                            <div class="flex justify-between items-start mb-4">
+                                <span class="bg-primary/20 text-primary text-xs font-bold px-2 py-1 rounded uppercase tracking-wider">${pb.category}</span>
+                                <i class="fa-solid fa-book text-slate-600"></i>
+                            </div>
+                            <h3 class="text-xl font-bold text-white mb-4">${pb.title}</h3>
+                            <div class="bg-slate-900 p-4 rounded-lg text-sm text-slate-300 font-mono whitespace-pre-line leading-relaxed h-48 overflow-y-auto custom-scrollbar">
+                                ${pb.content}
+                            </div>
+                        </div>
+                    `).join('')}
+                    <div onclick="alert('Em breve: Editor de Playbooks')" class="border-2 border-dashed border-slate-700 rounded-xl flex flex-col items-center justify-center p-6 cursor-pointer hover:border-primary hover:bg-slate-800/30 transition-all min-h-[250px]">
+                        <i class="fa-solid fa-plus text-3xl text-slate-600 mb-2"></i>
+                        <p class="text-slate-500 font-medium">Criar Novo Playbook</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderProspecting(container) {
+            container.innerHTML = `
+                <div class="max-w-3xl mx-auto">
+                    <div class="glass p-8 rounded-2xl text-center mb-8">
+                        <div class="w-16 h-16 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg shadow-purple-500/30">
+                            <i class="fa-solid fa-wand-magic-sparkles text-2xl text-white"></i>
+                        </div>
+                        <h2 class="text-2xl font-bold text-white mb-2">IA Prospecting Assistant</h2>
+                        <p class="text-slate-400 mb-6">Digite um nicho e a cidade para gerar uma estratégia de abordagem e encontrar oportunidades.</p>
+                        
+                        <div class="flex gap-2">
+                            <input type="text" id="ai-input" placeholder="Ex: Dentistas em São Paulo" class="flex-1 bg-slate-900 border border-slate-700 text-white px-4 py-3 rounded-lg focus:outline-none focus:border-secondary">
+                            <button onclick="runAI()" class="bg-secondary hover:bg-pink-600 text-white px-6 py-3 rounded-lg font-medium transition-all shadow-lg shadow-secondary/20">
+                                Gerar
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="ai-results" class="hidden space-y-6">
+                        <!-- Loading State -->
+                        <div id="ai-loading" class="text-center py-8 hidden">
+                            <i class="fa-solid fa-circle-notch fa-spin text-3xl text-primary mb-3"></i>
+                            <p class="text-slate-400 animate-pulse">Analisando mercado e concorrentes...</p>
+                        </div>
+
+                        <!-- Results -->
+                        <div id="ai-content" class="hidden fade-in">
+                            <div class="glass p-6 rounded-xl border-l-4 border-blue-500">
+                                <h3 class="text-lg font-bold text-white mb-2"><i class="fa-solid fa-bullseye mr-2"></i>Dores do Nicho</h3>
+                                <p class="text-slate-300 text-sm leading-relaxed">
+                                    Para <span class="font-bold text-white" id="ai-niche-target"></span>, as principais dores são: agenda vazia em horários comerciais, alto custo por lead no Google Ads sem conversão e dificuldade em reter pacientes para tratamentos recorrentes.
+                                </p>
+                            </div>
+
+                            <div class="glass p-6 rounded-xl border-l-4 border-green-500">
+                                <h3 class="text-lg font-bold text-white mb-2"><i class="fa-solid fa-lightbulb mr-2"></i>Ideia de Oferta (Isca)</h3>
+                                <p class="text-slate-300 text-sm leading-relaxed">
+                                    "Avaliação Gratuita + Limpeza com 50% OFF para os 10 primeiros".<br>
+                                    <strong>Gancho do Anúncio:</strong> "Você tem vergonha de sorrir nas fotos? Resolva isso em 1 visita."
+                                </p>
+                            </div>
+
+                            <div class="glass p-6 rounded-xl border-l-4 border-purple-500">
+                                <h3 class="text-lg font-bold text-white mb-2"><i class="fa-solid fa-paper-plane mr-2"></i>Script de Abordagem (Direct)</h3>
+                                <div class="bg-slate-900 p-4 rounded-lg relative group">
+                                    <p class="text-slate-400 text-sm font-mono">
+                                        "Olá! Vi que vocês são referência na região. Notei que o anúncio de vocês não está aparecendo para quem busca 'implante' no Google Maps aqui do bairro. Posso te mandar um vídeo de 2min mostrando como corrigir isso e atrair mais pacientes?"
+                                    </p>
+                                    <button onclick="copyText(this)" class="absolute top-2 right-2 text-slate-500 hover:text-white"><i class="fa-regular fa-copy"></i></button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderScripts(container) {
+            container.innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    ${appData.scripts.map((script, index) => `
+                        <div class="glass p-6 rounded-xl flex flex-col h-full hover:border-slate-600 transition-colors">
+                            <div class="flex justify-between items-start mb-4">
+                                <div class="p-2 bg-slate-800 rounded-lg text-primary">
+                                    <i class="fa-solid fa-quote-left"></i>
+                                </div>
+                                <span class="text-xs font-mono text-slate-500">TEMPLATE #${index + 1}</span>
+                            </div>
+                            <h3 class="text-lg font-bold text-white mb-2">${script.title}</h3>
+                            <div class="bg-slate-900/50 p-3 rounded-lg flex-1 mb-4 border border-slate-800">
+                                <p class="text-slate-400 text-sm whitespace-pre-line font-mono text-xs">${script.content.substring(0, 100)}...</p>
+                            </div>
+                            <button onclick="copyScript(${index})" class="w-full py-2 bg-slate-800 hover:bg-primary hover:text-white text-slate-300 rounded-lg transition-all text-sm font-medium flex items-center justify-center gap-2 group">
+                                <i class="fa-regular fa-copy group-hover:scale-110 transition-transform"></i> Copiar Script
+                            </button>
+                        </div>
+                    `).join('')}
+                    
+                    <!-- Add New Script Card -->
+                    <div onclick="alert('Funcionalidade de adicionar script viria aqui!')" class="border-2 border-dashed border-slate-700 rounded-xl flex flex-col items-center justify-center p-6 cursor-pointer hover:border-primary hover:bg-slate-800/30 transition-all min-h-[250px]">
+                        <i class="fa-solid fa-plus text-3xl text-slate-600 mb-2"></i>
+                        <p class="text-slate-500 font-medium">Criar Novo Template</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderOptimization(container) {
+            container.innerHTML = `
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <!-- Checklist Column -->
+                    <div class="lg:col-span-2">
+                        <div class="glass p-6 rounded-xl mb-6">
+                            <h3 class="text-xl font-bold text-white mb-4 flex items-center gap-2">
+                                <i class="fa-solid fa-stethoscope text-secondary"></i> Checklist de Saúde da Campanha
+                            </h3>
+                            <p class="text-slate-400 text-sm mb-6">Use este checklist antes de escalar qualquer campanha.</p>
+                            
+                            <div class="space-y-3">
+                                <label class="flex items-start gap-3 p-3 bg-slate-800/30 rounded-lg cursor-pointer hover:bg-slate-800/60 transition-colors">
+                                    <input type="checkbox" class="mt-1 w-5 h-5 accent-secondary rounded">
+                                    <div>
+                                        <span class="text-white font-medium">Pixel Instalado e Verificado?</span>
+                                        <p class="text-xs text-slate-500">Use o Facebook Pixel Helper para confirmar.</p>
+                                    </div>
+                                </label>
+                                <label class="flex items-start gap-3 p-3 bg-slate-800/30 rounded-lg cursor-pointer hover:bg-slate-800/60 transition-colors">
+                                    <input type="checkbox" class="mt-1 w-5 h-5 accent-secondary rounded">
+                                    <div>
+                                        <span class="text-white font-medium">Estrutura de Campanha CBO ou ABO?</span>
+                                        <p class="text-xs text-slate-500">Para testes, prefira ABO (Orçamento no conjunto).</p>
+                                    </div>
+                                </label>
+                                <label class="flex items-start gap-3 p-3 bg-slate-800/30 rounded-lg cursor-pointer hover:bg-slate-800/60 transition-colors">
+                                    <input type="checkbox" class="mt-1 w-5 h-5 accent-secondary rounded">
+                                    <div>
+                                        <span class="text-white font-medium">Criativos Variados (Imagem vs Vídeo)?</span>
+                                        <p class="text-xs text-slate-500">Tenha pelo menos 3 variações de formato.</p>
+                                    </div>
+                                </label>
+                                <label class="flex items-start gap-3 p-3 bg-slate-800/30 rounded-lg cursor-pointer hover:bg-slate-800/60 transition-colors">
+                                    <input type="checkbox" class="mt-1 w-5 h-5 accent-secondary rounded">
+                                    <div>
+                                        <span class="text-white font-medium">Exclusão de Públicos?</span>
+                                        <p class="text-xs text-slate-500">Exclua quem já comprou (Purchase 180D) para não gastar à toa.</p>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Calculator Column -->
+                    <div class="space-y-6">
+                        <div class="glass p-6 rounded-xl border border-slate-700">
+                            <h4 class="text-lg font-bold text-white mb-4">Calculadora de ROAS Alvo</h4>
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="text-xs text-slate-400 block mb-1">Ticket Médio do Produto (R$)</label>
+                                    <input type="number" id="calc-ticket" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white" placeholder="Ex: 100">
+                                </div>
+                                <div>
+                                    <label class="text-xs text-slate-400 block mb-1">Margem de Lucro (%)</label>
+                                    <input type="number" id="calc-margin" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white" placeholder="Ex: 50">
+                                </div>
+                                <button onclick="calculateROAS()" class="w-full bg-primary hover:bg-indigo-600 text-white py-2 rounded font-medium transition-colors">Calcular Break-Even</button>
+                                
+                                <div id="calc-result" class="hidden p-3 bg-slate-800 rounded text-center border border-slate-600">
+                                    <p class="text-xs text-slate-400">ROAS Mínimo para não ter prejuízo:</p>
+                                    <p class="text-2xl font-bold text-emerald-400" id="roas-value">2.0</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderKnowledge(container) {
+            container.innerHTML = `
+                <div class="mb-8">
+                    <h2 class="text-2xl font-bold text-white mb-4">Glossário do Gestor</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        ${appData.glossary.map(item => `
+                            <div class="glass p-4 rounded-lg hover:bg-slate-800/80 transition-colors cursor-default">
+                                <h4 class="text-primary font-bold mb-1">${item.term}</h4>
+                                <p class="text-slate-400 text-sm">${item.def}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <div>
+                    <h2 class="text-2xl font-bold text-white mb-4">Perguntas Frequentes (Iniciante)</h2>
+                    <div class="space-y-3">
+                        <details class="group glass rounded-lg">
+                            <summary class="flex justify-between items-center font-medium cursor-pointer list-none p-4 text-white">
+                                <span>Quanto cobrar no início?</span>
+                                <span class="transition group-open:rotate-180"><i class="fa-solid fa-chevron-down"></i></span>
+                            </summary>
+                            <div class="text-slate-400 text-sm p-4 pt-0 leading-relaxed">
+                                Não trabalhe de graça. Cobre um valor fixo simbólico (ex: R$ 500) ou uma porcentagem do investimento (se for alto). O ideal para começar é cobrar um fixo para ganhar experiência e criar portfólio.
+                            </div>
+                        </details>
+                        <details class="group glass rounded-lg">
+                            <summary class="flex justify-between items-center font-medium cursor-pointer list-none p-4 text-white">
+                                <span>Facebook Ads ou Google Ads?</span>
+                                <span class="transition group-open:rotate-180"><i class="fa-solid fa-chevron-down"></i></span>
+                            </summary>
+                            <div class="text-slate-400 text-sm p-4 pt-0 leading-relaxed">
+                                Depende. Se o cliente precisa de urgência (ex: Chaveiro, Desentupidora), Google Ads (Rede de Pesquisa). Se o produto precisa gerar desejo (ex: Moda, Comida, Estética), Facebook/Instagram Ads é melhor.
+                            </div>
+                        </details>
+                        <details class="group glass rounded-lg">
+                            <summary class="flex justify-between items-center font-medium cursor-pointer list-none p-4 text-white">
+                                <span>O que fazer se a campanha não performar?</span>
+                                <span class="transition group-open:rotate-180"><i class="fa-solid fa-chevron-down"></i></span>
+                            </summary>
+                            <div class="text-slate-400 text-sm p-4 pt-0 leading-relaxed">
+                                Analise o funil: 
+                                1. CTR baixo? Mude o criativo.
+                                2. CTR alto mas sem conversão? Melhore a Landing Page.
+                                3. Checkout iniciado mas sem compra? Revise o preço ou frete.
+                            </div>
+                        </details>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- HELPER FUNCTIONS ---
+
+        // NEW: Toast Notification
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgColor = type === 'success' ? 'bg-emerald-500' : 'bg-red-500';
+            
+            toast.className = `toast flex items-center gap-3 px-6 py-4 rounded-lg shadow-xl text-white font-medium mb-3 ${bgColor}`;
+            toast.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-check-circle' : 'fa-circle-exclamation'}"></i> ${message}`;
+            
+            container.appendChild(toast);
+            
+            // Trigger animation
+            requestAnimationFrame(() => toast.classList.add('show'));
+            setTimeout(() => { toast.classList.remove('show'); setTimeout(() => toast.remove(), 300); }, 3000);
+        }
+
+        // NEW: Get user by ID
+        function getUserById(id) {
+            return appData.users.find(u => u.id === id);
+        }
+
+        // NEW: Get health status styles
+        function getHealthStatusColor(status) {
+            switch(status) {
+                case 'green': return 'bg-emerald-500/20 text-emerald-400';
+                case 'yellow': return 'bg-yellow-500/20 text-yellow-400';
+                case 'red': return 'bg-red-500/20 text-red-400';
+                default: return 'bg-slate-700 text-slate-300';
+            }
+        }
+        function getHealthStatusIcon(status) {
+            switch(status) {
+                case 'green': return '<i class="fa-solid fa-circle text-emerald-500"></i>';
+                case 'yellow': return '<i class="fa-solid fa-circle text-yellow-500"></i>';
+                case 'red': return '<i class="fa-solid fa-circle text-red-500"></i>';
+                default: return '';
+            }
+        }
+
+        function getStatusColor(status) {
+            switch(status) {
+                case 'Ativo': return 'bg-emerald-500/20 text-emerald-400';
+                case 'Onboarding': return 'bg-blue-500/20 text-blue-400';
+                case 'Negociação': return 'bg-yellow-500/20 text-yellow-400';
+                case 'Churned': return 'bg-red-500/30 text-red-400';
+                default: return 'bg-slate-700 text-slate-300';
+            }
+        }
+
+        function formatDate(dateStr) {
+            if(!dateStr) return '-';
+            const options = { day: '2-digit', month: '2-digit' };
+            return new Date(dateStr).toLocaleDateString('pt-BR', options);
+        }
+
+        function addClientPrompt() {
+            const name = prompt("Nome do Cliente/Lead:");
+            if (!name) return;
+
+            const niche = prompt("Nicho:");
+            const budget = parseFloat(prompt("Budget Mensal (apenas números):"));
+            
+            // NEW: Select responsible user
+            let userOptions = "Escolha o responsável:\n";
+            appData.users.forEach(u => {
+                userOptions += `${u.id} - ${u.name}\n`;
+            });
+            const responsavelId = parseInt(prompt(userOptions));
+            if (!getUserById(responsavelId)) {
+                alert("ID de responsável inválido.");
+                return;
+            }
+
+            // NEW: Default Onboarding Checklist
+            const defaultOnboarding = [
+                { text: "Acesso BM recebido", done: false },
+                { text: "Pixel instalado", done: false },
+                { text: "Site revisado", done: false },
+                { text: "Criativos recebidos", done: false },
+                { text: "Campanha criada", done: false }
+            ];
+
+            const newClient = {
+                id: Date.now(),
+                name: name,
+                niche: niche || "Geral",
+                status: "Negociação", // Start as a lead
+                budget: budget || 0,
+                roas: 0,
+                nextMeeting: null,
+                responsavelId: responsavelId,
+                healthStatus: "yellow", // New leads need attention
+                lastContact: new Date().toISOString(),
+                timeline: [],
+                notes: [],
+                onboarding: defaultOnboarding // Add checklist
+            };
+
+            appData.clients.unshift(newClient); // Add to the top
+            logTimelineEvent(newClient.id, `Lead criado e atribuído a ${getUserById(responsavelId).name}.`);
+            saveData();
+            showToast("Cliente criado com sucesso!");
+            router('clients');
+        }
+
+        // --- NEW AGENCY-FOCUSED FUNCTIONS ---
+
+        // Renders the user selector in the header
+        function renderUserSelector() {
+            const container = document.getElementById('user-selector-container');
+            if (!container) return;
+
+            let isOpen = false;
+            const user = getUserById(currentUser.id);
+
+            container.innerHTML = `
+                <button id="user-menu-button" class="flex items-center gap-2 p-1 rounded-lg hover:bg-slate-800">
+                    <span class="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center text-xl">${user.avatar}</span>
+                    <div>
+                        <p class="text-sm font-medium text-white text-left">${user.name}</p>
+                        <p class="text-xs text-slate-500 text-left">${user.role}</p>
+                    </div>
+                    <i class="fa-solid fa-chevron-down text-xs text-slate-500 ml-1"></i>
+                </button>
+                <div id="user-menu-dropdown" class="absolute right-0 mt-2 w-48 bg-surface rounded-lg shadow-lg py-1 z-50 hidden">
+                    ${appData.users.map(u => `
+                        <a href="#" onclick="switchUser(${u.id}); return false;" class="flex items-center gap-3 px-4 py-2 text-sm text-slate-300 hover:bg-slate-700">
+                            <span class="w-6 h-6 rounded-full bg-slate-600 flex items-center justify-center text-sm">${u.avatar}</span>
+                            <span>${u.name}</span>
+                        </a>
+                    `).join('')}
+                </div>
+            `;
+
+            const button = document.getElementById('user-menu-button');
+            const dropdown = document.getElementById('user-menu-dropdown');
+
+            const toggleDropdown = (show) => {
+                isOpen = show;
+                dropdown.classList.toggle('hidden', !isOpen);
+            };
+
+            button.addEventListener('click', (e) => { e.stopPropagation(); toggleDropdown(!isOpen); });
+            document.addEventListener('click', () => { if(isOpen) toggleDropdown(false); });
+        }
+
+        // Switch active user
+        function switchUser(userId) {
+            const newUser = getUserById(userId);
+            if (newUser) {
+                currentUser = newUser;
+                saveCurrentUser();
+                renderUserSelector();
+                const activeNav = document.querySelector('.nav-item.active');
+                if (activeNav) activeNav.click();
+                else router('dashboard');
+            }
+        }
+
+        // Log event to client timeline
+        function logTimelineEvent(clientId, action) {
+            const client = appData.clients.find(c => c.id === clientId);
+            if (client) {
+                client.timeline.unshift({
+                    date: new Date().toISOString(),
+                    userId: currentUser.id,
+                    action: action
+                });
+            }
+        }
+
+        // Calculate time since a date for inactivity check
+        function timeSince(date) {
+            if (!date) return 'nunca';
+            const seconds = Math.floor((new Date() - new Date(date)) / 1000);
+            if (seconds < 60) return 'agora';
+            const intervals = { 'ano': 31536000, 'mês': 2592000, 'dia': 86400, 'hora': 3600, 'minuto': 60 };
+            for (const [unit, value] of Object.entries(intervals)) {
+                const interval = Math.floor(seconds / value);
+                if (interval >= 1) return `${interval} ${unit}${interval > 1 ? 's' : ''}`;
+            }
+            return 'agora';
+        }
+
+        // Handle client list filter state change
+        function setClientFilter(filter, btnElement) {
+            clientFilter = filter;
+            document.querySelectorAll('.client-filter-btn').forEach(btn => {
+                btn.classList.remove('bg-primary', 'text-white');
+                btn.classList.add('text-slate-400');
+            });
+            btnElement.classList.add('bg-primary', 'text-white');
+            btnElement.classList.remove('text-slate-400');
+            renderClients(document.getElementById('app-content'));
+        }
+
+        // --- AI & TOOLS ---
+
+        // AI Simulation
+        function runAI() {
+            const input = document.getElementById('ai-input').value;
+            if(!input) return alert("Digite um nicho!");
+
+            const resultsDiv = document.getElementById('ai-results');
+            const loadingDiv = document.getElementById('ai-loading');
+            const contentDiv = document.getElementById('ai-content');
+            const targetSpan = document.getElementById('ai-niche-target');
+
+            resultsDiv.classList.remove('hidden');
+            loadingDiv.classList.remove('hidden');
+            contentDiv.classList.add('hidden');
+
+            // Simulate API delay
+            setTimeout(() => {
+                loadingDiv.classList.add('hidden');
+                contentDiv.classList.remove('hidden');
+                targetSpan.innerText = input;
+            }, 2000);
+        }
+
+        function copyScript(index) {
+            const text = appData.scripts[index].content;
+            navigator.clipboard.writeText(text).then(() => {
+                alert("Script copiado para a área de transferência!");
+            });
+        }
+
+        function copyText(btn) {
+            const text = btn.parentElement.querySelector('p').innerText;
+            navigator.clipboard.writeText(text).then(() => {
+                const icon = btn.querySelector('i');
+                icon.classList.remove('fa-copy');
+                icon.classList.add('fa-check');
+                setTimeout(() => {
+                    icon.classList.add('fa-copy');
+                    icon.classList.remove('fa-check');
+                }, 2000);
+            });
+        }
+
+        function calculateROAS() {
+            const ticket = parseFloat(document.getElementById('calc-ticket').value);
+            const margin = parseFloat(document.getElementById('calc-margin').value);
+            
+            if(ticket && margin) {
+                // Break even ROAS = 1 / (Margin %)
+                // Ex: 50% margin = 0.5. 1 / 0.5 = 2.0 ROAS needed to break even.
+                const breakEven = 1 / (margin / 100);
+                document.getElementById('roas-value').innerText = breakEven.toFixed(2) + "x";
+                document.getElementById('calc-result').classList.remove('hidden');
+            }
+        }
+
+        // --- ACTION FUNCTIONS FOR CLIENT DETAIL VIEW ---
+
+        function registerContact(clientId) {
+            const client = appData.clients.find(c => c.id === clientId);
+            if (client) {
+                client.lastContact = new Date().toISOString();
+                logTimelineEvent(clientId, `Contato registrado por ${currentUser.name}.`);
+                saveData();
+                showToast("Contato registrado!");
+                router('clients', clientId); // Re-render detail view
+            }
+        }
+
+        function addNote(clientId) {
+            const textInput = document.getElementById('new-note-text');
+            const text = textInput.value.trim();
+            if (text) {
+                const client = appData.clients.find(c => c.id === clientId);
+                if (client) {
+                    client.notes.unshift({
+                        userId: currentUser.id,
+                        text: text,
+                        date: new Date().toISOString()
+                    });
+                    logTimelineEvent(clientId, `Nota adicionada por ${currentUser.name}.`);
+                    saveData();
+                    showToast("Nota salva.");
+                    router('clients', clientId); // Re-render
+                }
+            }
+        }
+
+        function editClient(clientId) {
+            const client = appData.clients.find(c => c.id === clientId);
+            if (!client) return;
+
+            // Using prompts for simplicity, a modal would be better in a real app
+            const newName = prompt("Novo nome:", client.name) || client.name;
+            const newBudget = parseFloat(prompt("Novo budget:", client.budget)) || client.budget;
+            const newStatus = prompt("Novo status (Ativo, Onboarding, Negociação, Churned):", client.status) || client.status;
+            const newHealth = prompt("Nova saúde (green, yellow, red):", client.healthStatus) || client.healthStatus;
+            let userOptions = "Novo responsável:\n";
+            appData.users.forEach(u => { userOptions += `${u.id} - ${u.name}\n`; });
+            const newResponsavelId = parseInt(prompt(userOptions, client.responsavelId)) || client.responsavelId;
+
+            // Log changes
+            if (newName !== client.name) logTimelineEvent(clientId, `Nome alterado de "${client.name}" para "${newName}".`);
+            if (newBudget !== client.budget) logTimelineEvent(clientId, `Budget alterado de R$${client.budget.toLocaleString('pt-BR')} para R$${newBudget.toLocaleString('pt-BR')}.`);
+            if (newStatus !== client.status) logTimelineEvent(clientId, `Status alterado de "${client.status}" para "${newStatus}".`);
+            if (newHealth !== client.healthStatus) logTimelineEvent(clientId, `Saúde alterada de "${client.healthStatus}" para "${newHealth}".`);
+            if (newResponsavelId !== client.responsavelId) logTimelineEvent(clientId, `Responsável alterado de "${getUserById(client.responsavelId).name}" para "${getUserById(newResponsavelId).name}".`);
+
+            // Apply changes
+            Object.assign(client, { name: newName, budget: newBudget, status: newStatus, healthStatus: newHealth, responsavelId: newResponsavelId });
+            saveData();
+            showToast("Informações atualizadas.");
+            router('clients', clientId); // Re-render
+        }
+
+        // NEW: Checklist Logic
+        function toggleChecklist(clientId, itemIndex) {
+            const client = appData.clients.find(c => c.id === clientId);
+            if (client && client.onboarding) {
+                client.onboarding[itemIndex].done = !client.onboarding[itemIndex].done;
+                saveData();
+                // Re-render only the checklist part would be better, but full render is easier for now
+                router('clients', clientId);
+            }
+        }
+
+        function calculateProgress(checklist) {
+            if (!checklist || checklist.length === 0) return 0;
+            const done = checklist.filter(i => i.done).length;
+            return (done / checklist.length) * 100;
+        }
+
+        function addDefaultOnboarding(clientId) {
+            const client = appData.clients.find(c => c.id === clientId);
+            if (client) {
+                client.onboarding = [
+                    { text: "Acesso BM recebido", done: false },
+                    { text: "Pixel instalado", done: false },
+                    { text: "Site revisado", done: false },
+                    { text: "Criativos recebidos", done: false },
+                    { text: "Campanha criada", done: false }
+                ];
+                saveData();
+                router('clients', clientId);
+            }
+        }
+
+        // NEW: Task Logic
+        function addTaskPrompt() {
+            const title = prompt("Título da Tarefa:");
+            if (!title) return;
+            
+            let clientOptions = "Vincular a Cliente (ID):\n0 - Geral (Sem cliente)\n";
+            appData.clients.forEach(c => { clientOptions += `${c.id} - ${c.name}\n`; });
+            const clientId = parseInt(prompt(clientOptions)) || 0;
+
+            const dueDate = prompt("Data de entrega (AAAA-MM-DD):", new Date().toISOString().split('T')[0]);
+
+            appData.tasks.push({
+                id: Date.now(),
+                title: title,
+                assignedTo: currentUser.id, // Assign to self by default
+                relatedClientId: clientId === 0 ? null : clientId,
+                status: "A Fazer",
+                dueDate: dueDate
+            });
+            saveData();
+            showToast("Tarefa criada!");
+            router('tasks');
+        }
+
+        function updateTaskStatus(taskId, action) {
+            const task = appData.tasks.find(t => t.id === taskId);
+            if (!task) return;
+
+            const statuses = ["A Fazer", "Em Progresso", "Concluído"];
+            if (action === 'next') task.status = statuses[statuses.indexOf(task.status) + 1] || task.status;
+            else if (action === 'prev') task.status = statuses[statuses.indexOf(task.status) - 1] || task.status;
+            else task.status = action;
+
+            saveData();
+            router('tasks');
+        }
+
+        function deleteTask(taskId) {
+            if(confirm("Excluir tarefa?")) {
+                appData.tasks = appData.tasks.filter(t => t.id !== taskId);
+                saveData();
+                showToast("Tarefa excluída.");
+                router('tasks');
+            }
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            renderUserSelector(); // NEW: Render user selector on load
+            router('dashboard');
+        });
+
+    </script>
+</body>
+</html>
