@@ -99,7 +99,7 @@
 <body class="h-screen flex overflow-hidden selection:bg-primary selection:text-white">
 
     <!-- SIDEBAR -->
-    <aside class="w-64 bg-darker border-r border-slate-800 flex flex-col z-20">
+    <aside id="main-sidebar" class="w-64 bg-darker border-r border-slate-800 flex flex-col z-20">
         <div class="p-6 flex items-center gap-3">
             <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-primary to-secondary flex items-center justify-center shadow-lg shadow-primary/20">
                 <i class="fa-solid fa-bolt text-white text-sm"></i>
@@ -117,6 +117,9 @@
             </button>
             <button onclick="router('tasks')" id="nav-tasks" class="nav-item w-full flex items-center gap-3 px-4 py-3 text-slate-400 hover:text-white hover:bg-slate-800/50 rounded-lg transition-all text-sm font-medium">
                 <i class="fa-solid fa-list-check w-5"></i> Tarefas
+            </button>
+            <button onclick="router('calendar')" id="nav-calendar" class="nav-item w-full flex items-center gap-3 px-4 py-3 text-slate-400 hover:text-white hover:bg-slate-800/50 rounded-lg transition-all text-sm font-medium">
+                <i class="fa-solid fa-calendar-days w-5"></i> Calendário
             </button>
             <button onclick="router('optimization')" id="nav-optimization" class="nav-item w-full flex items-center gap-3 px-4 py-3 text-slate-400 hover:text-white hover:bg-slate-800/50 rounded-lg transition-all text-sm font-medium">
                 <i class="fa-solid fa-sliders w-5"></i> Otimização
@@ -137,6 +140,9 @@
             <button onclick="router('knowledge')" id="nav-knowledge" class="nav-item w-full flex items-center gap-3 px-4 py-3 text-slate-400 hover:text-white hover:bg-slate-800/50 rounded-lg transition-all text-sm font-medium">
                 <i class="fa-solid fa-book-open w-5"></i> Glossário & Dicas
             </button>
+            <button onclick="router('resources')" id="nav-resources" class="nav-item w-full flex items-center gap-3 px-4 py-3 text-slate-400 hover:text-white hover:bg-slate-800/50 rounded-lg transition-all text-sm font-medium">
+                <i class="fa-solid fa-link w-5"></i> Links & Acessos
+            </button>
         </nav>
 
         <div class="p-4 border-t border-slate-800">
@@ -154,7 +160,7 @@
     <!-- MAIN CONTENT -->
     <main class="flex-1 flex flex-col relative overflow-hidden">
         <!-- Header -->
-        <header class="h-16 glass border-b border-slate-800 flex items-center justify-between px-8 z-10">
+        <header id="main-header" class="h-16 glass border-b border-slate-800 flex items-center justify-between px-8 z-10">
             <h2 id="page-title" class="text-lg font-semibold text-white">Dashboard</h2>
             <div class="flex items-center gap-4">
                 <button class="w-9 h-9 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center transition-colors">
@@ -164,7 +170,8 @@
                 <div class="relative" id="user-selector-container">
                     <!-- This will be rendered by JS -->
                 </div>
-                <button onclick="resetData()" class="text-xs text-red-400 hover:text-red-300 underline" title="Apagar todos os dados da agência">Resetar Dados</button>
+                <button onclick="logout()" class="text-xs text-slate-400 hover:text-white underline mr-2">Sair</button>
+                <button onclick="resetData()" class="text-xs text-red-400 hover:text-red-300 underline" title="Apagar todos os dados da agência">Resetar</button>
             </div>
         </header>
 
@@ -180,32 +187,33 @@
     <!-- JAVASCRIPT LOGIC -->
     <script>
         // --- CONSTANTS ---
-        const SYSTEM_VERSION = "v2.0";
+        const SYSTEM_VERSION = "v2.1"; // Evolved version
         document.getElementById('system-version').innerText = SYSTEM_VERSION;
+        // NEW: Client pipeline definition
+        const CLIENT_PIPELINE = ['Lead', 'Reunião marcada', 'Proposta enviada', 'Fechado', 'Em gestão'];
 
         // --- STATE MANAGEMENT (AGENCY MOCK DATABASE) ---
 
         // NEW: User and current user management
         const defaultUsers = [
-            { id: 1, name: "Miguel", role: "Founder", avatar: "👨‍💻" },
-            { id: 2, name: "João", role: "Gestor", avatar: "🚀" },
-            { id: 3, name: "Ana", role: "Gestora", avatar: "💡" }
+            { id: 1, name: "Miguel", role: "Head Operacional", avatar: "🦁" },
+            { id: 2, name: "Rafa", role: "Head Comercial", avatar: "🚀" }
         ];
 
         const defaultData = {
             // NEW: Users are now part of the data
             users: defaultUsers,
             clients: [
-                // NEW: Added responsavelId, healthStatus, lastContact, timeline, notes
-                { id: 1, name: "Pizzaria do João", niche: "Delivery", status: "Ativo", budget: 1500, roas: 4.5, nextMeeting: "2026-02-28", responsavelId: 2, healthStatus: "green", lastContact: "2026-02-20T10:00:00Z", timeline: [{date: "2026-02-15T09:00:00Z", userId: 1, action: "Cliente criado."}], notes: [{userId: 1, text: "Cliente parece promissor, focar em campanhas de bairro.", date: "2026-02-15T09:05:00Z"}], onboarding: [] },
-                { id: 2, name: "Dra. Ana Estética", niche: "Saúde/Beleza", status: "Onboarding", budget: 3000, roas: 0, nextMeeting: "2026-03-05", responsavelId: 3, healthStatus: "yellow", lastContact: "2026-02-18T14:30:00Z", timeline: [], notes: [], onboarding: [{text: "Acesso BM recebido", done: true}, {text: "Pixel instalado", done: false}, {text: "Site revisado", done: false}, {text: "Criativos recebidos", done: false}, {text: "Campanha criada", done: false}] },
-                { id: 3, name: "Imobiliária Teto", niche: "Imóveis", status: "Negociação", budget: 5000, roas: 0, nextMeeting: "2026-03-10", responsavelId: 1, healthStatus: "green", lastContact: "2026-02-22T11:00:00Z", timeline: [], notes: [], onboarding: [] },
-                { id: 4, name: "Loja VesteBem", niche: "E-commerce", status: "Ativo", budget: 2500, roas: 2.1, nextMeeting: "2026-03-01", responsavelId: 2, healthStatus: "red", lastContact: "2026-02-10T18:00:00Z", timeline: [], notes: [], onboarding: [] }
+                // NEW: Updated status, added kickoffChecklist and campaigns
+                { id: 1, name: "Pizzaria do João", niche: "Delivery", status: "Em gestão", budget: 1500, roas: 4.5, nextMeeting: "2026-02-28", responsavelId: 2, healthStatus: "green", lastContact: "2026-02-20T10:00:00Z", timeline: [{date: "2026-02-15T09:00:00Z", userId: 1, action: "Cliente criado."}], notes: [{userId: 1, text: "Cliente parece promissor, focar em campanhas de bairro.", date: "2026-02-15T09:05:00Z"}], kickoffChecklist: [], campaigns: [{platform: 'Meta', objective: 'Vendas', budget: 1000, cpl: 15.50, lastOptimization: '2026-02-20', notes: 'Campanha de cardápio'}] },
+                { id: 2, name: "Dra. Ana Estética", niche: "Saúde/Beleza", status: "Reunião marcada", budget: 3000, roas: 0, nextMeeting: "2026-03-05", responsavelId: 3, healthStatus: "yellow", lastContact: "2026-02-18T14:30:00Z", timeline: [], notes: [], kickoffChecklist: [{text: "Acesso Meta Ads", done: true}, {text: "Acesso Google Ads", done: false}, {text: "Business Manager", done: false}, {text: "Pixel instalado", done: false}, {text: "Landing page definida", done: false}, {text: "Oferta definida", done: false}, {text: "Criativos recebidos", done: false}], campaigns: [] },
+                { id: 3, name: "Imobiliária Teto", niche: "Imóveis", status: "Lead", budget: 5000, roas: 0, nextMeeting: null, responsavelId: 1, healthStatus: "green", lastContact: "2026-02-22T11:00:00Z", timeline: [], notes: [], kickoffChecklist: [], campaigns: [] },
+                { id: 4, name: "Loja VesteBem", niche: "E-commerce", status: "Em gestão", budget: 2500, roas: 2.1, nextMeeting: "2026-03-01", responsavelId: 2, healthStatus: "red", lastContact: "2026-02-10T18:00:00Z", timeline: [], notes: [], kickoffChecklist: [], campaigns: [] }
             ],
             tasks: [
                 { id: 1, title: "Revisar criativos da Black Friday", assignedTo: 2, relatedClientId: 4, status: "A Fazer", dueDate: "2026-03-01" },
                 { id: 2, title: "Configurar Pixel de conversão", assignedTo: 3, relatedClientId: 2, status: "Em Progresso", dueDate: "2026-02-28" },
-                { id: 3, title: "Enviar relatório mensal", assignedTo: 2, relatedClientId: 1, status: "Concluído", dueDate: "2026-02-25" }
+                { id: 3, title: "Fazer reunião", assignedTo: 1, relatedClientId: 3, status: "A Fazer", dueDate: "2026-03-02" }
             ],
             playbooks: [
                 { id: 1, title: "Estrutura de Campanha Padrão (CBO)", category: "Técnico", content: "1. Crie uma campanha com objetivo de Vendas.\n2. Ative o CBO (Orçamento Advantage+).\n3. Crie 3 conjuntos de anúncios (Aberto, Interesses, Lookalike).\n4. Use 3 criativos diferentes em cada conjunto (1 Vídeo, 1 Imagem, 1 Carrossel)." },
@@ -226,7 +234,7 @@
 
         // Load data or init
         let appData = JSON.parse(localStorage.getItem('trafficOS_data')) || JSON.parse(JSON.stringify(defaultData)); // Deep copy
-        let currentUser = JSON.parse(localStorage.getItem('trafficOS_currentUser')) || appData.users[0];
+        let currentUser = JSON.parse(localStorage.getItem('trafficOS_currentUser'));
         let clientFilter = 'all'; // 'all', 'active', 'all_leads', or 'mine'
 
         function saveData() {
@@ -246,14 +254,40 @@
             }
         }
 
+        function logout() {
+            localStorage.removeItem('trafficOS_currentUser');
+            currentUser = null;
+            router('login');
+        }
+
         // --- ROUTER ---
         function router(route, id = null) { // NEW: Added id parameter
-            // Update Sidebar UI
-            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
-            document.getElementById(`nav-${route}`).classList.add('active');
-
+            const sidebar = document.getElementById('main-sidebar');
+            const header = document.getElementById('main-header');
             const content = document.getElementById('app-content');
             const title = document.getElementById('page-title');
+
+            // Handle Login Route
+            if (route === 'login') {
+                sidebar.classList.add('hidden');
+                header.classList.add('hidden');
+                renderLogin(content);
+                return;
+            }
+
+            // Handle Protected Routes
+            if (!currentUser) {
+                router('login');
+                return;
+            }
+
+            sidebar.classList.remove('hidden');
+            header.classList.remove('hidden');
+
+            // Update Sidebar UI
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            const navItem = document.getElementById(`nav-${route}`);
+            if (navItem) navItem.classList.add('active');
             
             content.innerHTML = ''; // Clear content
             content.classList.remove('fade-in');
@@ -280,6 +314,10 @@
                     title.innerText = 'Gestão de Tarefas';
                     renderTasks(content);
                     break;
+                case 'calendar':
+                    title.innerText = 'Calendário da Agência';
+                    renderCalendar(content);
+                    break;
                 case 'playbooks':
                     title.innerText = 'Playbooks da Agência';
                     renderPlaybooks(content);
@@ -300,29 +338,30 @@
                     title.innerText = 'Base de Conhecimento';
                     renderKnowledge(content);
                     break;
+                case 'resources':
+                    title.innerText = 'Links Úteis & Acessos';
+                    renderResources(content);
+                    break;
             }
         }
 
         // --- RENDER FUNCTIONS ---
 
         function renderDashboard(container) {
-            const totalBudget = appData.clients.filter(c => c.status === 'Ativo').reduce((acc, curr) => acc + curr.budget, 0);
-            const activeClients = appData.clients.filter(c => c.status === 'Ativo').length;
-            // NEW METRICS
-            const atRiskClients = appData.clients.filter(c => c.healthStatus === 'red' && c.status === 'Ativo').length;
-            const leadsInProgress = appData.clients.filter(c => c.status === 'Negociação' || c.status === 'Onboarding').length;
+            // NEW: Centralized metrics calculation
+            const metrics = updateDashboardMetrics();
             const myPendingTasks = appData.tasks.filter(t => t.assignedTo === currentUser.id && t.status !== 'Concluído').length;
 
             container.innerHTML = `
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-6 mb-8">
                     <!-- Card 1 -->
                     <div class="glass p-6 rounded-xl border-l-4 border-primary relative overflow-hidden group">
                         <div class="absolute right-0 top-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
                             <i class="fa-solid fa-wallet text-6xl text-primary"></i>
                         </div>
-                        <p class="text-slate-400 text-sm font-medium">Verba Ativa (Mensal)</p>
-                        <h3 class="text-3xl font-bold text-white mt-2">R$ ${totalBudget.toLocaleString('pt-BR')}</h3>
-                        <p class="text-emerald-400 text-xs mt-2 flex items-center gap-1"><i class="fa-solid fa-arrow-trend-up"></i> +12% vs mês passado</p>
+                        <p class="text-slate-400 text-sm font-medium">Receita Mensal Est.</p>
+                        <h3 class="text-3xl font-bold text-white mt-2">R$ ${metrics.monthlyRevenue.toLocaleString('pt-BR')}</h3>
+                        <p class="text-slate-500 text-xs mt-2">Baseado em clientes 'Em gestão'</p>
                     </div>
                     
                     <!-- Card 2 -->
@@ -330,29 +369,39 @@
                         <div class="absolute right-0 top-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
                             <i class="fa-solid fa-users text-6xl text-emerald-500"></i>
                         </div>
-                        <p class="text-slate-400 text-sm font-medium">Clientes Ativos</p>
-                        <h3 class="text-3xl font-bold text-white mt-2">${activeClients}</h3>
-                        <p class="text-slate-500 text-xs mt-2">Total na base: ${appData.clients.length}</p>
+                        <p class="text-slate-400 text-sm font-medium">Clientes em Gestão</p>
+                        <h3 class="text-3xl font-bold text-white mt-2">${metrics.activeClients}</h3>
+                        <p class="text-slate-500 text-xs mt-2">Total de ${appData.clients.length} na base</p>
                     </div>
 
-                    <!-- NEW Card 3: Leads -->
+                    <!-- Card 3 -->
                     <div class="glass p-6 rounded-xl border-l-4 border-yellow-500 relative overflow-hidden group">
                         <div class="absolute right-0 top-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
                             <i class="fa-solid fa-filter-circle-dollar text-6xl text-yellow-500"></i>
                         </div>
-                        <p class="text-slate-400 text-sm font-medium">Leads em Andamento</p>
-                        <h3 class="text-3xl font-bold text-white mt-2">${leadsInProgress}</h3>
-                        <p class="text-slate-500 text-xs mt-2">No pipeline de vendas</p>
+                        <p class="text-slate-400 text-sm font-medium">Leads Prospectados</p>
+                        <h3 class="text-3xl font-bold text-white mt-2">${metrics.leads}</h3>
+                        <p class="text-slate-500 text-xs mt-2">No topo do funil</p>
                     </div>
 
-                    <!-- NEW Card 4: At Risk -->
-                    <div class="glass p-6 rounded-xl border-l-4 border-red-500 relative overflow-hidden group">
+                    <!-- Card 4 -->
+                    <div class="glass p-6 rounded-xl border-l-4 border-blue-500 relative overflow-hidden group">
                         <div class="absolute right-0 top-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
-                            <i class="fa-solid fa-triangle-exclamation text-6xl text-red-500"></i>
+                            <i class="fa-solid fa-calendar-check text-6xl text-blue-500"></i>
                         </div>
-                        <p class="text-slate-400 text-sm font-medium">Clientes em Risco</p>
-                        <h3 class="text-3xl font-bold text-white mt-2">${atRiskClients}</h3>
-                        <p class="text-slate-500 text-xs mt-2">Precisam de atenção imediata</p>
+                        <p class="text-slate-400 text-sm font-medium">Reuniões Agendadas</p>
+                        <h3 class="text-3xl font-bold text-white mt-2">${metrics.meetingsScheduled}</h3>
+                        <p class="text-slate-500 text-xs mt-2">Próximas nos próximos 7 dias</p>
+                    </div>
+
+                    <!-- Card 5 -->
+                    <div class="glass p-6 rounded-xl border-l-4 border-secondary relative overflow-hidden group">
+                        <div class="absolute right-0 top-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+                            <i class="fa-solid fa-rocket text-6xl text-secondary"></i>
+                        </div>
+                        <p class="text-slate-400 text-sm font-medium">Campanhas Ativas</p>
+                        <h3 class="text-3xl font-bold text-white mt-2">${metrics.activeCampaigns}</h3>
+                        <p class="text-slate-500 text-xs mt-2">Em todas as plataformas</p>
                     </div>
                 </div>
 
@@ -410,7 +459,7 @@
 
         function renderClients(container) {
             const filteredClients = appData.clients.filter(c => {
-                const isLead = c.status === 'Negociação' || c.status === 'Onboarding';
+                const isLead = ['Lead', 'Reunião marcada', 'Proposta enviada'].includes(c.status);
                 if (clientFilter === 'mine') {
                     return isLead && c.responsavelId === currentUser.id;
                 }
@@ -418,7 +467,7 @@
                     return isLead;
                 }
                 if (clientFilter === 'active') {
-                    return c.status === 'Ativo';
+                    return c.status === 'Em gestão';
                 }
                 // 'all' clients
                 return true;
@@ -517,25 +566,30 @@
                                 <p><strong>Responsável:</strong> ${responsavel.name} ${responsavel.avatar}</p>
                                 <p><strong>Status:</strong> <span class="font-semibold ${getStatusColor(client.status).split(' ')[1]}">${client.status}</span></p>
                                 <p><strong>Budget:</strong> R$ ${client.budget.toLocaleString('pt-BR')}</p>
-                                <p><strong>Próx. Reunião:</strong> ${client.nextMeeting ? formatDate(client.nextMeeting) : 'Não marcada'}</p>
                             </div>
+                            <!-- NEW: Move to next stage button -->
+                            ${client.status !== 'Em gestão' ? `
+                            <button onclick="moveToNextStage(${client.id})" class="w-full mt-4 bg-primary hover:bg-indigo-500 text-white font-bold py-2 px-4 rounded-lg transition-all flex items-center justify-center gap-2">
+                                Mover para: ${CLIENT_PIPELINE[CLIENT_PIPELINE.indexOf(client.status) + 1]} <i class="fa-solid fa-arrow-right"></i>
+                            </button>
+                            ` : ''}
                         </div>
                         
-                        <!-- NEW: Onboarding Checklist -->
+                        <!-- NEW: Kickoff Checklist -->
                         <div class="glass p-6 rounded-xl">
-                            <h4 class="font-semibold text-white mb-4 flex items-center gap-2"><i class="fa-solid fa-list-check text-primary"></i> Onboarding</h4>
+                            <h4 class="font-semibold text-white mb-4 flex items-center gap-2"><i class="fa-solid fa-list-check text-primary"></i> Checklist de Kickoff</h4>
                             <div class="space-y-2">
-                                ${client.onboarding && client.onboarding.length > 0 ? client.onboarding.map((item, idx) => `
+                                ${client.kickoffChecklist && client.kickoffChecklist.length > 0 ? client.kickoffChecklist.map((item, idx) => `
                                     <label class="flex items-center gap-3 p-2 hover:bg-slate-800/50 rounded cursor-pointer transition-colors">
-                                        <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleChecklist(${client.id}, ${idx})" class="accent-primary w-4 h-4 rounded">
+                                        <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleChecklist(${client.id}, ${idx})" class="accent-primary w-4 h-4 rounded flex-shrink-0">
                                         <span class="text-sm ${item.done ? 'text-slate-500 line-through' : 'text-slate-300'}">${item.text}</span>
                                     </label>
                                 `).join('') : `
-                                    <p class="text-xs text-slate-500">Nenhum item de onboarding.</p>
-                                    <button onclick="addDefaultOnboarding(${client.id})" class="text-xs text-primary underline mt-2">Adicionar Padrão</button>
+                                    <p class="text-xs text-slate-500">Nenhum item de kickoff.</p>
+                                    <button onclick="addDefaultKickoffChecklist(${client.id})" class="text-xs text-primary underline mt-2">Adicionar Padrão</button>
                                 `}
                             </div>
-                            <div class="mt-4 h-1 w-full bg-slate-800 rounded-full overflow-hidden"><div class="h-full bg-primary transition-all duration-500" style="width: ${calculateProgress(client.onboarding)}%"></div></div>
+                            <div class="mt-4 h-1 w-full bg-slate-800 rounded-full overflow-hidden"><div class="h-full bg-primary transition-all duration-500" style="width: ${calculateProgress(client.kickoffChecklist)}%"></div></div>
                         </div>
 
                         <!-- Actions Card -->
@@ -550,6 +604,9 @@
 
                     <!-- Right Column: Notes & Timeline -->
                     <div class="lg:col-span-2 space-y-6">
+                        <!-- NEW: Campaigns Module -->
+                        ${renderCampaignsModule(client)}
+
                         <!-- Internal Notes -->
                         <div class="glass p-6 rounded-xl">
                             <h4 class="font-semibold text-white mb-4">Notas Internas (somente equipe)</h4>
@@ -606,36 +663,36 @@
                     </button>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 h-full overflow-hidden">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <!-- Column: A Fazer -->
-                    <div class="flex flex-col bg-slate-900/30 rounded-xl border border-slate-800 h-full">
+                    <div class="flex flex-col bg-slate-900/30 rounded-xl border border-slate-800">
                         <div class="p-4 border-b border-slate-800 bg-slate-900/50 rounded-t-xl flex justify-between items-center">
                             <span class="font-semibold text-slate-300">A Fazer</span>
                             <span class="bg-slate-800 text-xs px-2 py-1 rounded-full text-slate-400">${appData.tasks.filter(t => t.status === 'A Fazer').length}</span>
                         </div>
-                        <div class="p-4 space-y-3 overflow-y-auto flex-1">
+                        <div class="p-4 space-y-3">
                             ${renderTaskCards('A Fazer')}
                         </div>
                     </div>
 
                     <!-- Column: Em Progresso -->
-                    <div class="flex flex-col bg-slate-900/30 rounded-xl border border-slate-800 h-full">
+                    <div class="flex flex-col bg-slate-900/30 rounded-xl border border-slate-800">
                         <div class="p-4 border-b border-slate-800 bg-slate-900/50 rounded-t-xl flex justify-between items-center">
                             <span class="font-semibold text-blue-400">Em Progresso</span>
                             <span class="bg-slate-800 text-xs px-2 py-1 rounded-full text-slate-400">${appData.tasks.filter(t => t.status === 'Em Progresso').length}</span>
                         </div>
-                        <div class="p-4 space-y-3 overflow-y-auto flex-1">
+                        <div class="p-4 space-y-3">
                             ${renderTaskCards('Em Progresso')}
                         </div>
                     </div>
 
                     <!-- Column: Concluído -->
-                    <div class="flex flex-col bg-slate-900/30 rounded-xl border border-slate-800 h-full">
+                    <div class="flex flex-col bg-slate-900/30 rounded-xl border border-slate-800">
                         <div class="p-4 border-b border-slate-800 bg-slate-900/50 rounded-t-xl flex justify-between items-center">
                             <span class="font-semibold text-emerald-400">Concluído</span>
                             <span class="bg-slate-800 text-xs px-2 py-1 rounded-full text-slate-400">${appData.tasks.filter(t => t.status === 'Concluído').length}</span>
                         </div>
-                        <div class="p-4 space-y-3 overflow-y-auto flex-1">
+                        <div class="p-4 space-y-3">
                             ${renderTaskCards('Concluído')}
                         </div>
                     </div>
@@ -645,7 +702,7 @@
 
         function renderTaskCards(status) {
             return appData.tasks.filter(t => t.status === status).map(t => {
-                const assignee = getUserById(t.assignedTo);
+                const assignee = getUserById(t.assignedTo) || { name: 'Desconhecido', avatar: '?' };
                 const client = appData.clients.find(c => c.id === t.relatedClientId);
                 return `
                     <div class="glass p-4 rounded-lg hover:border-slate-600 transition-all group relative">
@@ -670,6 +727,282 @@
                     </div>
                 `;
             }).join('');
+        }
+
+        // NEW: Render Campaigns Module for Client Detail
+        function renderCampaignsModule(client) {
+            return `
+                <div class="glass p-6 rounded-xl">
+                    <div class="flex justify-between items-center mb-4">
+                        <h4 class="font-semibold text-white">Campanhas</h4>
+                        <button onclick="addCampaignPrompt(${client.id})" class="bg-slate-800 hover:bg-primary text-white text-xs px-3 py-1 rounded-lg transition-colors flex items-center gap-2">
+                            <i class="fa-solid fa-plus"></i> Adicionar
+                        </button>
+                    </div>
+                    <div class="space-y-3 max-h-64 overflow-y-auto pr-2">
+                        ${client.campaigns && client.campaigns.length > 0 ? client.campaigns.map(camp => `
+                            <div class="p-3 bg-slate-900/50 rounded-lg border border-slate-800">
+                                <div class="flex justify-between items-center">
+                                    <p class="font-bold text-white">${camp.objective} <span class="text-xs font-normal text-slate-400">(${camp.platform})</span></p>
+                                    <span class="text-sm font-bold text-emerald-400">R$ ${camp.budget}</span>
+                                </div>
+                                <div class="text-xs text-slate-500 mt-2 flex justify-between">
+                                    <span>CPL: R$ ${camp.cpl}</span>
+                                    <span>Última Otimização: ${formatDate(camp.lastOptimization)}</span>
+                                </div>
+                                ${camp.notes ? `<p class="text-xs text-slate-400 mt-2 italic border-l-2 border-slate-600 pl-2">${camp.notes}</p>` : ''}
+                            </div>
+                        `).join('') : `
+                            <p class="text-sm text-slate-500 text-center py-4">Nenhuma campanha ativa para este cliente.</p>
+                        `}
+                    </div>
+                </div>
+            `;
+        }
+
+        // NEW: Render Resources (Links & Access)
+        function renderResources(container) {
+            container.innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- PhantomBuster Card -->
+                    <div class="glass p-6 rounded-xl border-t-4 border-purple-500 hover:bg-slate-800/50 transition-all group">
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="p-3 bg-purple-500/20 rounded-lg text-purple-400">
+                                <i class="fa-solid fa-ghost text-xl"></i>
+                            </div>
+                            <span class="bg-slate-800 text-xs px-2 py-1 rounded text-slate-400">Automação</span>
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-2">PhantomBuster</h3>
+                        <p class="text-slate-400 text-sm mb-4">Automação de extração de leads e enriquecimento de dados.</p>
+                        <a href="https://phantombuster.com" target="_blank" class="inline-flex items-center gap-2 text-purple-400 hover:text-purple-300 text-sm font-medium">
+                            Acessar Ferramenta <i class="fa-solid fa-external-link-alt"></i>
+                        </a>
+                    </div>
+
+                    <!-- PPT Template Card - Vendas -->
+                    <div class="glass p-6 rounded-xl border-t-4 border-orange-500 hover:bg-slate-800/50 transition-all group">
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="p-3 bg-orange-500/20 rounded-lg text-orange-400">
+                                <i class="fa-solid fa-file-powerpoint text-xl"></i>
+                            </div>
+                            <span class="bg-slate-800 text-xs px-2 py-1 rounded text-slate-400">Template</span>
+                            <span class="bg-slate-800 text-xs px-2 py-1 rounded text-slate-400">Vendas</span>
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-2">Apresentação de Vendas</h3>
+                        <p class="text-slate-400 text-sm mb-4">Template padrão para apresentar a proposta comercial.</p>
+                        <a href="https://1drv.ms/p/c/3269a09abde7db41/IQCz7qdYfJliSp5u8pFsie6bAVOdKQtzKrWncU7pVmkfVJg?e=FGl7Lb" target="_blank" class="inline-flex items-center gap-2 text-orange-400 hover:text-orange-300 text-sm font-medium">
+                            Acessar Apresentação <i class="fa-solid fa-external-link-alt"></i>
+                        </a>
+                    </div>
+
+                    <!-- PPT Template Card - Triagem -->
+                    <div class="glass p-6 rounded-xl border-t-4 border-cyan-500 hover:bg-slate-800/50 transition-all group">
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="p-3 bg-cyan-500/20 rounded-lg text-cyan-400">
+                                <i class="fa-solid fa-file-powerpoint text-xl"></i>
+                            </div>
+                            <span class="bg-slate-800 text-xs px-2 py-1 rounded text-slate-400">Triagem</span>
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-2">Apresentação de Triagem</h3>
+                        <p class="text-slate-400 text-sm mb-4">Template para a primeira reunião de qualificação com o lead.</p>
+                        <a href="https://1drv.ms/p/c/3269a09abde7db41/IQBWFwaVcLNFR7Yh4MIcV-VpAa60-H6jUQHvmXU3_ydIWvU?e=KelR3F" target="_blank" class="inline-flex items-center gap-2 text-cyan-400 hover:text-cyan-300 text-sm font-medium">
+                            Acessar Apresentação <i class="fa-solid fa-external-link-alt"></i>
+                        </a>
+                    </div>
+
+                    <!-- Meta Ads Library -->
+                    <div class="glass p-6 rounded-xl border-t-4 border-blue-500 hover:bg-slate-800/50 transition-all group">
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="p-3 bg-blue-500/20 rounded-lg text-blue-400">
+                                <i class="fa-brands fa-meta text-xl"></i>
+                            </div>
+                            <span class="bg-slate-800 text-xs px-2 py-1 rounded text-slate-400">Pesquisa</span>
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-2">Biblioteca de Anúncios</h3>
+                        <p class="text-slate-400 text-sm mb-4">Pesquise anúncios ativos dos concorrentes.</p>
+                        <a href="https://www.facebook.com/ads/library/" target="_blank" class="inline-flex items-center gap-2 text-blue-400 hover:text-blue-300 text-sm font-medium">
+                            Acessar Library <i class="fa-solid fa-external-link-alt"></i>
+                        </a>
+                    </div>
+
+                    <!-- Google Ads Transparency -->
+                    <div class="glass p-6 rounded-xl border-t-4 border-red-500 hover:bg-slate-800/50 transition-all group">
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="p-3 bg-red-500/20 rounded-lg text-red-400">
+                                <i class="fa-brands fa-google text-xl"></i>
+                            </div>
+                            <span class="bg-slate-800 text-xs px-2 py-1 rounded text-slate-400">Pesquisa</span>
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-2">Google Ads Transparency</h3>
+                        <p class="text-slate-400 text-sm mb-4">Veja os anúncios que estão rodando no Google.</p>
+                        <a href="https://adstransparency.google.com/" target="_blank" class="inline-flex items-center gap-2 text-red-400 hover:text-red-300 text-sm font-medium">
+                            Acessar Google Ads <i class="fa-solid fa-external-link-alt"></i>
+                        </a>
+                    </div>
+
+                    <!-- Gerenciador de Anúncios (BM) -->
+                    <div class="glass p-6 rounded-xl border-t-4 border-blue-500 hover:bg-slate-800/50 transition-all group">
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="p-3 bg-blue-500/20 rounded-lg text-blue-400">
+                                <i class="fa-solid fa-briefcase text-xl"></i>
+                            </div>
+                            <span class="bg-slate-800 text-xs px-2 py-1 rounded text-slate-400">Gestão</span>
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-2">Gerenciador de Anúncios</h3>
+                        <p class="text-slate-400 text-sm mb-4">Acesso rápido ao Business Manager para gestão de tráfego.</p>
+                        <a href="https://business.facebook.com/adsmanager" target="_blank" class="inline-flex items-center gap-2 text-blue-400 hover:text-blue-300 text-sm font-medium">
+                            Acessar BM <i class="fa-solid fa-external-link-alt"></i>
+                        </a>
+                    </div>
+                </div>
+            `;
+        }
+
+
+        // NEW: Render Login Screen
+        function renderLogin(container) {
+            container.innerHTML = `
+                <div class="flex flex-col items-center justify-center h-full w-full">
+                    <div class="text-center mb-10">
+                        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center shadow-lg shadow-primary/20 mx-auto mb-4">
+                            <i class="fa-solid fa-bolt text-white text-3xl"></i>
+                        </div>
+                        <h1 class="text-4xl font-bold text-white mb-2">Traffic<span class="text-primary">OS</span></h1>
+                        <p class="text-slate-400">Selecione seu perfil para continuar</p>
+                    </div>
+
+                    <div class="flex gap-6">
+                        ${appData.users.map(u => `
+                            <div onclick="loginAs(${u.id})" class="glass p-8 rounded-2xl cursor-pointer hover:bg-slate-800 hover:scale-105 transition-all group w-48 text-center border-t-4 ${u.id === 1 ? 'border-primary' : 'border-secondary'}">
+                                <div class="w-20 h-20 rounded-full bg-slate-700 mx-auto flex items-center justify-center text-4xl mb-4 group-hover:scale-110 transition-transform shadow-xl">
+                                    ${u.avatar}
+                                </div>
+                                <h3 class="text-xl font-bold text-white">${u.name}</h3>
+                                <p class="text-sm text-slate-500">${u.role}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+                    
+                    <p class="mt-12 text-xs text-slate-600">Agency Edition ${SYSTEM_VERSION}</p>
+                </div>
+            `;
+        }
+
+        function loginAs(userId) {
+            const user = getUserById(userId);
+            if (user) {
+                currentUser = user;
+                saveCurrentUser();
+                renderUserSelector();
+                router('dashboard');
+            }
+        }
+
+        // NEW: Render Calendar
+        let calendarDate = new Date();
+
+        function renderCalendar(container) {
+            const month = calendarDate.getMonth();
+            const year = calendarDate.getFullYear();
+            
+            const firstDay = new Date(year, month, 1);
+            const lastDay = new Date(year, month + 1, 0);
+            const daysInMonth = lastDay.getDate();
+            const startingDay = firstDay.getDay(); // 0 = Sunday
+
+            const monthNames = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+
+            let html = `
+                <div class="flex justify-between items-center mb-6">
+                    <div class="flex items-center gap-4">
+                        <h2 class="text-2xl font-bold text-white">${monthNames[month]} ${year}</h2>
+                        <div class="flex bg-slate-800 rounded-lg p-1">
+                            <button onclick="changeMonth(-1)" class="px-3 py-1 hover:bg-slate-700 rounded text-slate-300"><i class="fa-solid fa-chevron-left"></i></button>
+                            <button onclick="changeMonth(1)" class="px-3 py-1 hover:bg-slate-700 rounded text-slate-300"><i class="fa-solid fa-chevron-right"></i></button>
+                        </div>
+                    </div>
+                    <button onclick="calendarDate = new Date(); router('calendar')" class="text-sm text-primary hover:text-white">Hoje</button>
+                </div>
+
+                <div class="grid grid-cols-7 gap-4 mb-2 text-center text-slate-500 text-sm font-medium uppercase">
+                    <div>Dom</div><div>Seg</div><div>Ter</div><div>Qua</div><div>Qui</div><div>Sex</div><div>Sáb</div>
+                </div>
+
+                <div class="grid grid-cols-7 gap-4 auto-rows-fr">
+            `;
+
+            // Empty cells for days before start of month
+            for (let i = 0; i < startingDay; i++) {
+                html += `<div class="h-32 rounded-xl bg-slate-900/20 border border-slate-800/50"></div>`;
+            }
+
+            // Days
+            for (let day = 1; day <= daysInMonth; day++) {
+                const currentDayStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const isToday = new Date().toISOString().split('T')[0] === currentDayStr;
+                
+                // Get Events
+                const dayTasks = appData.tasks.filter(t => t.dueDate === currentDayStr && t.status !== 'Concluído');
+                const dayMeetings = appData.clients.filter(c => c.nextMeeting === currentDayStr);
+
+                html += `
+                    <div ondrop="drop(event)" ondragover="allowDrop(event)" data-date="${currentDayStr}" class="h-32 rounded-xl bg-slate-900/50 border ${isToday ? 'border-primary' : 'border-slate-800'} p-2 overflow-y-auto custom-scrollbar hover:bg-slate-800/50 transition-colors">
+                        <div class="text-right mb-2"><span class="text-sm ${isToday ? 'bg-primary text-white px-2 py-0.5 rounded-full' : 'text-slate-400'}">${day}</span></div>
+                        <div class="space-y-1">
+                            ${dayMeetings.map(m => `
+                                <div onclick="router('clients', ${m.id})" class="text-[10px] bg-purple-500/20 text-purple-300 px-2 py-1 rounded border border-purple-500/30 cursor-pointer truncate" title="Reunião: ${m.name}">
+                                    <i class="fa-solid fa-video mr-1"></i> ${m.name}
+                                </div>
+                            `).join('')}
+                            ${dayTasks.map(t => `
+                                <div id="task-${t.id}" draggable="true" ondragstart="drag(event)" onclick="router('tasks')" class="text-[10px] bg-blue-500/20 text-blue-300 px-2 py-1 rounded border border-blue-500/30 cursor-pointer truncate hover:scale-105 transition-transform" title="Tarefa: ${t.title}">
+                                    <i class="fa-solid fa-check mr-1"></i> ${t.title}
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+
+            html += `</div>`;
+            container.innerHTML = html;
+        }
+
+        function changeMonth(offset) {
+            calendarDate.setMonth(calendarDate.getMonth() + offset);
+            router('calendar');
+        }
+
+        // NEW: Drag and Drop Functions
+        function allowDrop(ev) {
+            ev.preventDefault();
+        }
+
+        function drag(ev) {
+            ev.dataTransfer.setData("text", ev.target.id);
+        }
+
+        function drop(ev) {
+            ev.preventDefault();
+            var data = ev.dataTransfer.getData("text");
+            const taskId = parseInt(data.replace('task-', ''));
+            
+            // Find drop target date
+            let target = ev.target;
+            while (!target.dataset.date && target.parentElement) {
+                target = target.parentElement;
+            }
+            const newDate = target.dataset.date;
+
+            if (taskId && newDate) {
+                const task = appData.tasks.find(t => t.id === taskId);
+                if (task) {
+                    task.dueDate = newDate;
+                    saveData();
+                    showToast("Data da tarefa atualizada!");
+                    router('calendar');
+                }
+            }
         }
 
         // NEW: Render Playbooks
@@ -952,10 +1285,15 @@
 
         function getStatusColor(status) {
             switch(status) {
+                case 'Lead': return 'bg-slate-700 text-slate-300';
+                case 'Reunião marcada': return 'bg-blue-500/20 text-blue-400';
+                case 'Proposta enviada': return 'bg-yellow-500/20 text-yellow-400';
+                case 'Fechado': return 'bg-purple-500/20 text-purple-400';
+                case 'Em gestão': return 'bg-emerald-500/20 text-emerald-400';
+                case 'Churned': return 'bg-red-500/30 text-red-400';
+                // Old statuses for compatibility
                 case 'Ativo': return 'bg-emerald-500/20 text-emerald-400';
                 case 'Onboarding': return 'bg-blue-500/20 text-blue-400';
-                case 'Negociação': return 'bg-yellow-500/20 text-yellow-400';
-                case 'Churned': return 'bg-red-500/30 text-red-400';
                 default: return 'bg-slate-700 text-slate-300';
             }
         }
@@ -984,20 +1322,19 @@
                 return;
             }
 
-            // NEW: Default Onboarding Checklist
-            const defaultOnboarding = [
-                { text: "Acesso BM recebido", done: false },
-                { text: "Pixel instalado", done: false },
-                { text: "Site revisado", done: false },
-                { text: "Criativos recebidos", done: false },
-                { text: "Campanha criada", done: false }
+            // NEW: Default Kickoff Checklist
+            const defaultKickoff = [
+                { text: "Acesso Meta Ads", done: false }, { text: "Acesso Google Ads", done: false },
+                { text: "Business Manager", done: false }, { text: "Pixel instalado", done: false },
+                { text: "Landing page definida", done: false }, { text: "Oferta definida", done: false },
+                { text: "Criativos recebidos", done: false }
             ];
 
             const newClient = {
                 id: Date.now(),
                 name: name,
                 niche: niche || "Geral",
-                status: "Negociação", // Start as a lead
+                status: "Lead", // Start at the beginning of the pipeline
                 budget: budget || 0,
                 roas: 0,
                 nextMeeting: null,
@@ -1006,11 +1343,13 @@
                 lastContact: new Date().toISOString(),
                 timeline: [],
                 notes: [],
-                onboarding: defaultOnboarding // Add checklist
+                kickoffChecklist: defaultKickoff,
+                campaigns: []
             };
 
             appData.clients.unshift(newClient); // Add to the top
             logTimelineEvent(newClient.id, `Lead criado e atribuído a ${getUserById(responsavelId).name}.`);
+            handleStatusChange(newClient.id, null, newClient.status); // Trigger automatic task
             saveData();
             showToast("Cliente criado com sucesso!");
             router('clients');
@@ -1202,7 +1541,7 @@
 
             // Using prompts for simplicity, a modal would be better in a real app
             const newName = prompt("Novo nome:", client.name) || client.name;
-            const newBudget = parseFloat(prompt("Novo budget:", client.budget)) || client.budget;
+            const newBudget = parseFloat(prompt("Novo budget:", client.budget)) || client.budget; // This was duplicated
             const newStatus = prompt("Novo status (Ativo, Onboarding, Negociação, Churned):", client.status) || client.status;
             const newHealth = prompt("Nova saúde (green, yellow, red):", client.healthStatus) || client.healthStatus;
             let userOptions = "Novo responsável:\n";
@@ -1211,8 +1550,9 @@
 
             // Log changes
             if (newName !== client.name) logTimelineEvent(clientId, `Nome alterado de "${client.name}" para "${newName}".`);
-            if (newBudget !== client.budget) logTimelineEvent(clientId, `Budget alterado de R$${client.budget.toLocaleString('pt-BR')} para R$${newBudget.toLocaleString('pt-BR')}.`);
+            if (newBudget !== client.budget) logTimelineEvent(clientId, `Budget alterado de R$ ${client.budget.toLocaleString('pt-BR')} para R$ ${newBudget.toLocaleString('pt-BR')}.`);
             if (newStatus !== client.status) logTimelineEvent(clientId, `Status alterado de "${client.status}" para "${newStatus}".`);
+            if (newStatus !== client.status) handleStatusChange(clientId, client.status, newStatus); // Trigger auto-task
             if (newHealth !== client.healthStatus) logTimelineEvent(clientId, `Saúde alterada de "${client.healthStatus}" para "${newHealth}".`);
             if (newResponsavelId !== client.responsavelId) logTimelineEvent(clientId, `Responsável alterado de "${getUserById(client.responsavelId).name}" para "${getUserById(newResponsavelId).name}".`);
 
@@ -1226,31 +1566,31 @@
         // NEW: Checklist Logic
         function toggleChecklist(clientId, itemIndex) {
             const client = appData.clients.find(c => c.id === clientId);
-            if (client && client.onboarding) {
-                client.onboarding[itemIndex].done = !client.onboarding[itemIndex].done;
+            if (client && client.kickoffChecklist) {
+                client.kickoffChecklist[itemIndex].done = !client.kickoffChecklist[itemIndex].done;
                 saveData();
-                // Re-render only the checklist part would be better, but full render is easier for now
+                showToast("Checklist atualizado.");
                 router('clients', clientId);
             }
         }
 
         function calculateProgress(checklist) {
             if (!checklist || checklist.length === 0) return 0;
-            const done = checklist.filter(i => i.done).length;
+            const done = checklist.filter(i => i.done === true).length;
             return (done / checklist.length) * 100;
         }
 
-        function addDefaultOnboarding(clientId) {
+        function addDefaultKickoffChecklist(clientId) {
             const client = appData.clients.find(c => c.id === clientId);
             if (client) {
-                client.onboarding = [
-                    { text: "Acesso BM recebido", done: false },
-                    { text: "Pixel instalado", done: false },
-                    { text: "Site revisado", done: false },
-                    { text: "Criativos recebidos", done: false },
-                    { text: "Campanha criada", done: false }
+                client.kickoffChecklist = [
+                    { text: "Acesso Meta Ads", done: false }, { text: "Acesso Google Ads", done: false },
+                    { text: "Business Manager", done: false }, { text: "Pixel instalado", done: false },
+                    { text: "Landing page definida", done: false }, { text: "Oferta definida", done: false },
+                    { text: "Criativos recebidos", done: false }
                 ];
                 saveData();
+                showToast("Checklist padrão adicionado.");
                 router('clients', clientId);
             }
         }
@@ -1266,17 +1606,7 @@
 
             const dueDate = prompt("Data de entrega (AAAA-MM-DD):", new Date().toISOString().split('T')[0]);
 
-            appData.tasks.push({
-                id: Date.now(),
-                title: title,
-                assignedTo: currentUser.id, // Assign to self by default
-                relatedClientId: clientId === 0 ? null : clientId,
-                status: "A Fazer",
-                dueDate: dueDate
-            });
-            saveData();
-            showToast("Tarefa criada!");
-            router('tasks');
+            createTask(title, currentUser.id, clientId, dueDate);
         }
 
         function updateTaskStatus(taskId, action) {
@@ -1300,11 +1630,102 @@
                 router('tasks');
             }
         }
+        
+        // NEW: Automatic Task Creation and Pipeline Logic
+        function moveToNextStage(clientId) {
+            const client = appData.clients.find(c => c.id === clientId);
+            if (!client) return;
+
+            const currentStageIndex = CLIENT_PIPELINE.indexOf(client.status);
+            if (currentStageIndex < CLIENT_PIPELINE.length - 1) {
+                const oldStatus = client.status;
+                const newStatus = CLIENT_PIPELINE[currentStageIndex + 1];
+                client.status = newStatus;
+
+                logTimelineEvent(clientId, `Status movido de "${oldStatus}" para "${newStatus}" por ${currentUser.name}.`);
+                handleStatusChange(clientId, oldStatus, newStatus);
+
+                saveData();
+                showToast(`Cliente movido para "${newStatus}"!`);
+                router('clients', clientId);
+            }
+        }
+
+        function handleStatusChange(clientId, oldStatus, newStatus) {
+            const client = appData.clients.find(c => c.id === clientId);
+            if (!client) return;
+
+            // Create automatic tasks
+            if (newStatus === 'Reunião marcada') {
+                createTask(`Marcar reunião com ${client.name}`, client.responsavelId, clientId);
+            } else if (newStatus === 'Fechado') {
+                createTask(`Realizar Kickoff com ${client.name}`, client.responsavelId, clientId);
+            } else if (newStatus === 'Em gestão') {
+                createTask(`(Recorrente) Otimizar campanhas de ${client.name}`, client.responsavelId, clientId);
+            }
+        }
+
+        function createTask(title, assignedTo, relatedClientId, dueDate = null) {
+            const defaultDueDate = new Date();
+            defaultDueDate.setDate(defaultDueDate.getDate() + 7); // Default due date is 7 days from now
+
+            const newTask = {
+                id: Date.now(),
+                title: title,
+                assignedTo: assignedTo,
+                relatedClientId: relatedClientId === 0 ? null : relatedClientId,
+                status: "A Fazer",
+                dueDate: dueDate || defaultDueDate.toISOString().split('T')[0]
+            };
+            appData.tasks.unshift(newTask);
+            saveData();
+            showToast("Nova tarefa criada!");
+            // If on tasks page, re-render
+            if (document.getElementById('nav-tasks').classList.contains('active')) {
+                router('tasks');
+            }
+        }
+
+        // NEW: Campaign Logic
+        function addCampaignPrompt(clientId) {
+            const platform = prompt("Plataforma (Meta/Google):");
+            if (!platform) return;
+            const objective = prompt("Objetivo da campanha:");
+            const budget = parseFloat(prompt("Budget mensal da campanha:"));
+            const cpl = parseFloat(prompt("CPL médio (se houver):"));
+            const notes = prompt("Observações:");
+
+            const client = appData.clients.find(c => c.id === clientId);
+            if (client) {
+                client.campaigns.push({ platform, objective, budget: budget || 0, cpl: cpl || 0, lastOptimization: new Date().toISOString().split('T')[0], notes });
+                logTimelineEvent(clientId, `Nova campanha (${platform}) criada por ${currentUser.name}.`);
+                saveData();
+                showToast("Campanha adicionada!");
+                router('clients', clientId);
+            }
+        }
+
+        // NEW: Dashboard Metrics Calculator
+        function updateDashboardMetrics() {
+            return {
+                monthlyRevenue: appData.clients.filter(c => c.status === 'Em gestão').reduce((sum, c) => sum + c.budget, 0),
+                activeClients: appData.clients.filter(c => c.status === 'Em gestão').length,
+                leads: appData.clients.filter(c => c.status === 'Lead').length,
+                meetingsScheduled: appData.clients.filter(c => c.status === 'Reunião marcada').length,
+                activeCampaigns: appData.clients.reduce((sum, c) => sum + (c.campaigns ? c.campaigns.length : 0), 0)
+            };
+        }
 
         // Initialize
         document.addEventListener('DOMContentLoaded', () => {
-            renderUserSelector(); // NEW: Render user selector on load
-            router('dashboard');
+            appData.users = defaultUsers; // Force update users to Miguel/Rafa
+            
+            if (currentUser) {
+                renderUserSelector();
+                router('dashboard');
+            } else {
+                router('login');
+            }
         });
 
     </script>
